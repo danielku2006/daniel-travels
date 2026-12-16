@@ -63,7 +63,7 @@ void main(){
  vec2 tileUV=(vec2(uv.x,.5-log(tan(.78539816+.5*phi))*.159154943)*lod.x-bounds.xy)/bounds.zw;
  vec4 local=texture2D(detailTex,clamp(tileUV,0.,1.));
  float border=min(min(tileUV.x,tileUV.y),min(1.-tileUV.x,1.-tileUV.y));
- float weight=smoothstep(0.,.012,border)*lod.y*local.a;
+ float weight=smoothstep(0.,.008,border)*lod.y*local.a;
  vec3 source=local.rgb;
  float value=dot(source,vec3(.28,.59,.13));
  float lightMap=smoothstep(.04,.77,dot(city,vec3(.4,.5,.1)));
@@ -133,25 +133,35 @@ function tilePlan(w,h,cx,cy,r){
  const nx=lon/(2*Math.PI)+.5;
  let bounds=[Infinity,Infinity,-Infinity,-Infinity];
  for(let j=0;j<=6;j++)for(let i=0;i<=8;i++){
- let x=(w*i/8-cx)/r,y=(cy-h*j/6)/r,q=1-x*x-y*y;if(q<.05)continue;
+ let x=(w*i/8-cx)/r,y=(cy-h*j/6)/r,q=1-x*x-y*y;if(q<.05)return null;
  let z=Math.sqrt(q),u=nx+Math.atan2(x,Math.cos(lat)*z-Math.sin(lat)*y)/(2*Math.PI),v=mercY(Math.asin(clamp(y*Math.cos(lat)+z*Math.sin(lat),-1,1)));
  bounds=[Math.min(bounds[0],u),Math.min(bounds[1],v),Math.max(bounds[2],u),Math.max(bounds[3],v)]
  }
+ if(bounds[1]<.001||bounds[3]>.999)return null;
  const maxSide=Math.min(4096,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):3072)/256;
  for(let level=Math.min(17,Math.ceil(Math.log2(2*Math.PI*r*Math.cos(lat)/256)));level>=4;level--){
- const n=2**level,x=Math.floor(bounds[0]*n),y=Math.max(0,Math.floor(bounds[1]*n)),cols=Math.ceil(bounds[2]*n)-x,rows=Math.min(n,Math.ceil(bounds[3]*n))-y;
- if(cols<=maxSide&&rows<=maxSide&&cols*rows<=122&&cols>0&&rows>0)return {level,n,x,y,cols,rows,key:[level,x,y,cols,rows].join('/')};
+ const n=2**level,x=Math.floor(bounds[0]*n-.38),y=Math.max(0,Math.floor(bounds[1]*n-.38)),cols=Math.ceil(bounds[2]*n+.38)-x,rows=Math.min(n,Math.ceil(bounds[3]*n+.38))-y;
+ if(cols<=maxSide&&rows<=maxSide&&cols*rows<=122&&cols>0&&rows>0)return {bounds,level,n,x,y,cols,rows,key:[level,x,y,cols,rows].join('/')};
  }
  return null
 }
+let coverage=0;
+function atlasCoverage(m,p){
+ if(!m||!p)return 0;
+ const b=p.bounds,n=m.n;
+ const gap=Math.min(b[0]*n-m.x,b[1]*n-m.y,m.x+m.cols-b[2]*n,m.y+m.rows-b[3]*n);
+ return clamp((gap-.14)/.22,0,1)
+}
 function requestDetail(w,h,cx,cy,r){
  const plan=tilePlan(w,h,cx,cy,r),key=plan?.key||'';
+ coverage=atlasCoverage(activeAtlas,plan);
+ if(!coverage&&activeAtlas){activeAtlas=null;canvas.removeAttribute('data-resolution')}
  if(key===detailKey)return;
  detailKey=key;clearTimeout(detailTimer);if(detailJob)detailJob.abort();
  if(!plan){activeAtlas=null;canvas.removeAttribute('data-resolution');return}
  detailTimer=setTimeout(()=>loadDetail(plan),145)
 }
-async function loadDetail(plan){
+async function loadDetail(plan,attempt=0){
  const ctrl=detailJob=new AbortController(),{signal}=ctrl,{n,x,y,cols,rows,level}=plan;
  const sheet=document.createElement('canvas');sheet.width=256*cols;sheet.height=256*rows;const c=sheet.getContext('2d');
  const tasks=[];for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)tasks.push([i,j]);
@@ -168,7 +178,11 @@ async function loadDetail(plan){
  }catch(e){if(signal.aborted)return}
  }}
  await Promise.all(Array.from({length:9},worker));if(signal.aborted||plan.key!==detailKey)return;
- if(!count){detailKey='';return}
+ if(count!==rows*cols){
+ if(attempt<2)detailTimer=setTimeout(()=>{if(plan.key===detailKey)loadDetail(plan,attempt+1)},350*(attempt+1));
+ else detailKey='';
+ return
+ }
  let fade=!activeAtlas;activeAtlas=plan;
  if(gpu)gpu.detail(sheet);else plan.data=c.getImageData(0,0,sheet.width,sheet.height).data;
  canvas.dataset.resolution='L'+level+' · '+count+'/'+(cols*rows);
@@ -178,7 +192,7 @@ function blendDetail(r){
  if(!activeAtlas)return 0;
  const amount=detailFade?Math.min(1,.3+(performance.now()-detailFade)/245):1;
  if(amount<1)draw(true);
- return amount*clamp((r-1650)/2300,0,1)
+ return coverage*amount*clamp((r-1650)/2300,0,1)
 }
 function project(full){
 paintSky();
