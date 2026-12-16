@@ -44,7 +44,7 @@ void main(){
  vec3 land=texture2D(daylight,uv).rgb;
  vec3 city=texture2D(lights,uv).rgb;
  vec3 blue=vec3(.22,.55,1.);
- if(r>1.){float a=(.28+.6*t)*exp(-55.*(r-1.));gl_FragColor=vec4(blue,a);return;}
+ if(r>1.){gl_FragColor=vec4(0.0);return;}
  vec3 c=mix(city*1.22+vec3(.004,.014,.032),land*(.44+.69*sqrt(max(illum,0.))),t);
  c*=.64+.36*n.z;
  c+=blue*pow(1.-n.z,4.)*(.38+.55*t);
@@ -58,7 +58,7 @@ const u=k=>g.getUniformLocation(prog,k),textures=[g.createTexture(),g.createText
 return {upload(i,image){g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,textures[i]);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,image);g.uniform1i(u(i?'lights':'daylight'),i)},
 render(size,scale,x,y,z){if(canvas.width!==size)canvas.width=canvas.height=size;g.viewport(0,0,size,size);g.uniform3f(u('view'),lon,Math.sin(lat),Math.cos(lat));g.uniform3f(u('solarDir'),x,y,z);g.uniform1f(u('radius'),scale*2);g.drawArrays(g.TRIANGLES,0,3)}}
 }
-const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:false}),gpu=gl&&renderer(gl),ctx=gpu?null:canvas.getContext('2d');
+const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false}),gpu=gl&&renderer(gl),ctx=gpu?null:canvas.getContext('2d');
 const sky=document.createElement('canvas');sky.id='space';document.body.prepend(sky);
 function stars(){const c=sky.getContext('2d'),w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2);sky.width=w*d;sky.height=h*d;c.scale(d,d);let seed=734;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 for(let i=0;i<w*h/1420;i++){let x=rand()*w,y=rand()*h,b=rand()**5;c.fillStyle=rand()<.8?'#c1d9ff':'#ffe8ca';c.globalAlpha=.18+.72*b;c.beginPath();c.arc(x,y,.28+.78*b,0,7);c.fill();if(b>.93){let halo=c.createRadialGradient(x,y,0,x,y,6);halo.addColorStop(0,'#87baff68');halo.addColorStop(1,'#5285ff00');c.fillStyle=halo;c.fillRect(x-6,y-6,12,12)}}}
@@ -67,13 +67,14 @@ function solar(now){let n=now.getTime()/86400000-10957.5,g=(357.529+.98560028*n)
 function update(){let now=new Date();sun=solar(now);const today=new Date(+now+9*36e5).toISOString().slice(0,10);for(const p of pins)p.el.classList.toggle('future',p.rows.every(t=>t.date>today));draw(true)}
 function project(full){
 let sin=Math.sin(lat),cos=Math.cos(lat),scale=.465*zoom;
+canvas.style.clipPath="circle("+(scale*100)+"% at 50% 50%)";
 for(let p of pins){let a=Math.cos(p.lat),b=Math.sin(p.lat),d=p.lon-lon,x=.5+scale*a*Math.sin(d),y=.5-scale*(cos*b-sin*a*Math.cos(d));p.el.hidden=!ready||sin*b+cos*a*Math.cos(d)<0||x<.025||x>.975||y<.025||y>.975;p.el.style.left=x*100+'%';p.el.style.top=y*100+'%';p.el.classList.toggle('left',x>.80||p.rows[0].city==='Busan'&&x>.2)}
 if(!ready)return;
 let size=Math.min(gpu?3072:full?2048:850,Math.round(world.clientWidth*Math.min(3,Math.max(devicePixelRatio,1.35))));if(!size)return;
 const sl=Math.sin(sun[1]),cl=Math.cos(sun[1]),sx=cl*Math.sin(sun[0]-lon),sy=cos*sl-sin*cl*Math.cos(sun[0]-lon),sz=sin*sl+cos*cl*Math.cos(sun[0]-lon);
 if(gpu){gpu.render(size,scale,sx,sy,sz);return}
 canvas.width=canvas.height=size;const img=ctx.createImageData(size,size),out=img.data,inv=1/(size*scale);
-for(let j=0,k=0;j<size;j++){let y=(size/2-j-.5)*inv;for(let i=0;i<size;i++,k+=4){let x=(i+.5-size/2)*inv,r=x*x+y*y;if(r>=1){if(r<1.17){out[k]=86;out[k+1]=166;out[k+2]=255;out[k+3]=Math.exp((1-r)*42)*(32+97*Math.max(0,x*sx+y*sy))}continue}
+for(let j=0,k=0;j<size;j++){let y=(size/2-j-.5)*inv;for(let i=0;i<size;i++,k+=4){let x=(i+.5-size/2)*inv,r=x*x+y*y;if(r>=1)continue;
 let z=Math.sqrt(1-r),u=(Math.atan2(x,cos*z-sin*y)+lon)/(2*Math.PI)+.5,v=.5-Math.asin(clamp(y*cos+z*sin,-1,1))/Math.PI,idx=4*((Math.min(1023,v*1024|0)*2048)+((Math.floor(u*2048))&2047)),light=x*sx+y*sy+z*sz,t=clamp((light+.13)/.28,0,1);t=t*t*(3-2*t);
 let bright=t*(.38+.66*Math.sqrt(Math.max(0,light))),dark=(1-t)*1.24,edge=(1-z)**4*(.21+.79*t);
 for(let c=0;c<3;c++)out[k+c]=(day[idx+c]*bright+night[idx+c]*dark)*(.67+.33*z)+edge*(c===0?76:c===1?157:254);out[k+3]=255
