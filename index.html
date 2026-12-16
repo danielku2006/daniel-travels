@@ -23,7 +23,7 @@ main.closeup #compact{visibility:visible;opacity:1;transform:none;transition:tra
 </style></head>
 <body><main><aside><h1>Daniel <span>Travels</span></h1><button id="list">全部行程 <b>↗</b></button><div class="legend"><span>去過</span><span>即將出發</span></div><div id="areas">區域地圖</div></aside><nav id="compact" aria-label="近距離行程選單"><button id="allTrips">全部行程 ↗</button></nav>
 <div id="world"><canvas aria-label="地球，可拖曳、縮放或使用方向鍵旋轉" tabindex="0"></canvas><div id="status">載入地球影像…</div></div>
-<div class="tools"><button aria-label="縮小" id="minus">−</button><button aria-label="放大" id="plus">+</button><button aria-label="回到東亞" id="reset">⟲</button></div>
+<div class="tools"><button id="near" title="近看游標上次縮放的位置" style="width:62px;border-radius:24px;font-size:13px">近看</button><button aria-label="縮小" id="minus">−</button><button aria-label="放大" id="plus">+</button><button aria-label="回到東亞" id="reset">⟲</button></div>
 <footer><a href="https://github.com/vasturiano/three-globe/tree/master/example/img">three-globe</a> · <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer">Esri · Vantor · Earthstar Geographics · GIS User Community</a></footer></main>
 <dialog><button aria-label="關閉" id="close">×</button><h2></h2><div></div></dialog>
 <script>
@@ -46,6 +46,7 @@ varying vec2 coord;
 uniform sampler2D daylight,lights,detailTex;
 uniform vec4 bounds;
 uniform vec2 lod;
+uniform vec3 localCenter;
 uniform vec3 view,solarDir;
 uniform float radius;uniform vec2 halfSize,origin;
 void main(){
@@ -61,6 +62,11 @@ void main(){
  vec3 c=mix(city*.86+vec3(.004,.014,.032),land*(.44+.69*sqrt(max(illum,0.))),t);
  float phi=clamp((.5-uv.y)*3.14159265,-1.48442,1.48442);
  vec2 tileUV=(vec2(uv.x,.5-log(tan(.78539816+.5*phi))*.159154943)*lod.x-bounds.xy)/bounds.zw;
+ if(radius>280000.){
+  float k=view.y/view.z;
+  vec2 delta=vec2(p.x*(1.+p.y*k),-p.y-.5*k*(p.y*p.y-p.x*p.x));
+  tileUV=(localCenter.xy+delta*localCenter.z)/bounds.zw;
+ }
  vec4 local=texture2D(detailTex,clamp(tileUV,0.,1.));
  float border=min(min(tileUV.x,tileUV.y),min(1.-tileUV.x,1.-tileUV.y));
  float weight=smoothstep(0.,.008,border)*lod.y*local.a;
@@ -70,6 +76,7 @@ void main(){
  float building=smoothstep(.13,.56,value)*smoothstep(-.09,.04,source.r-source.b);
  vec3 nightView=vec3(.01,.027,.066)+source*vec3(.32,.47,.63)+vec3(1.,.73,.37)*lightMap*building*.69;
  vec3 dayView=source*(.71+.4*sqrt(max(illum,0.)));
+ nightView=mix(nightView,source*vec3(.83,.89,.99)+vec3(.012,.02,.045),smoothstep(130000.,1400000.,radius));
  c=mix(c,mix(nightView,dayView,t),weight);
  c*=.64+.36*n.z;
  c+=blue*pow(1.-n.z,4.)*(.38+.55*t);
@@ -85,7 +92,7 @@ for(const param of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE
 g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
 g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,null);
 return {detail(img){g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,det);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,img.width,img.height,0,g.RGBA,g.UNSIGNED_BYTE,img.getContext("2d").getImageData(0,0,img.width,img.height).data)},upload(i,image){g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,textures[i]);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,image);g.uniform1i(u(i?'lights':'daylight'),i)},
-render(w,h,cx,cy,r,x,y,z){if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}g.viewport(0,0,w,h);g.uniform2f(u('halfSize'),w/2,h/2);g.uniform2f(u('origin'),cx-w/2,h/2-cy);g.uniform3f(u('view'),lon,Math.sin(lat),Math.cos(lat));g.uniform3f(u('solarDir'),x,y,z);g.uniform1f(u('radius'),r);const m=activeAtlas;g.uniform4f(u('bounds'),m?.x||0,m?.y||0,m?.cols||1,m?.rows||1);const levelWeight=blendDetail(r);g.uniform2f(u('lod'),m?.n||1,levelWeight);if(m)canvas.setAttribute('aria-description','高解析區域影像 L'+m.level+' · '+Math.round(100*levelWeight)+'%');g.drawArrays(g.TRIANGLES,0,3)}}
+render(w,h,cx,cy,r,x,y,z){if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}g.viewport(0,0,w,h);g.uniform2f(u('halfSize'),w/2,h/2);g.uniform2f(u('origin'),cx-w/2,h/2-cy);g.uniform3f(u('view'),lon,Math.sin(lat),Math.cos(lat));g.uniform3f(u('solarDir'),x,y,z);g.uniform1f(u('radius'),r);const m=activeAtlas;if(m)g.uniform3f(u('localCenter'),(lon/(2*Math.PI)+.5)*m.n-m.x,mercY(lat)*m.n-m.y,m.n/(2*Math.PI*Math.cos(lat)));g.uniform4f(u('bounds'),m?.x||0,m?.y||0,m?.cols||1,m?.rows||1);const levelWeight=blendDetail(r);g.uniform2f(u('lod'),m?.n||1,levelWeight);if(m)canvas.setAttribute('aria-description','高解析區域影像 L'+m.level+' · '+Math.round(100*levelWeight)+'%');g.drawArrays(g.TRIANGLES,0,3)}}
 }
 const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false}),gpu=gl&&renderer(gl),ctx=gpu?null:canvas.getContext('2d');
 const sky=document.createElement('canvas');sky.id='space';sky.setAttribute('aria-hidden','true');document.body.prepend(sky);
@@ -139,7 +146,7 @@ function tilePlan(w,h,cx,cy,r){
  }
  if(bounds[1]<.001||bounds[3]>.999)return null;
  const maxSide=Math.min(4096,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):3072)/256;
- for(let level=Math.min(17,Math.ceil(Math.log2(2*Math.PI*r*Math.cos(lat)/256)));level>=4;level--){
+ for(let level=Math.min(19,Math.ceil(Math.log2(2*Math.PI*r*Math.cos(lat)/256)));level>=4;level--){
  const n=2**level,x=Math.floor(bounds[0]*n-.38),y=Math.max(0,Math.floor(bounds[1]*n-.38)),cols=Math.ceil(bounds[2]*n+.38)-x,rows=Math.min(n,Math.ceil(bounds[3]*n+.38))-y;
  if(cols<=maxSide&&rows<=maxSide&&cols*rows<=122&&cols>0&&rows>0)return {bounds,level,n,x,y,cols,rows,key:[level,x,y,cols,rows].join('/')};
  }
@@ -159,7 +166,7 @@ function requestDetail(w,h,cx,cy,r){
  if(key===detailKey)return;
  detailKey=key;clearTimeout(detailTimer);if(detailJob)detailJob.abort();
  if(!plan){activeAtlas=null;canvas.removeAttribute('data-resolution');return}
- detailTimer=setTimeout(()=>loadDetail(plan),145)
+ detailTimer=setTimeout(()=>loadDetail(plan),100)
 }
 async function loadDetail(plan,attempt=0){
  const ctrl=detailJob=new AbortController(),{signal}=ctrl,{n,x,y,cols,rows,level}=plan;
@@ -180,7 +187,10 @@ async function loadDetail(plan,attempt=0){
  await Promise.all(Array.from({length:9},worker));if(signal.aborted||plan.key!==detailKey)return;
  if(count!==rows*cols){
  if(attempt<2)detailTimer=setTimeout(()=>{if(plan.key===detailKey)loadDetail(plan,attempt+1)},350*(attempt+1));
- else detailKey='';
+ else if(level>14){
+ const X=Math.floor(x/2),Y=Math.floor(y/2);
+ detailTimer=setTimeout(()=>{if(plan.key===detailKey)loadDetail({...plan,level:level-1,n:n/2,x:X,y:Y,cols:Math.ceil((x+cols)/2)-X,rows:Math.ceil((y+rows)/2)-Y},0)},100)
+ }else detailKey='';
  return
  }
  let fade=!activeAtlas;activeAtlas=plan;
@@ -259,7 +269,7 @@ for(const [name,y,x,id,min] of places.slice(2)){
  el.hidden=true;el.className='pin local';el.title=trip.name;let label=document.createElement('span');label.textContent=name;el.append(label);world.append(el);
  pins.push({el,name,rows,lat:y*rad,lon:x*rad,min:({8:2100,9:2300,10:4000,11:10500,12:15500,13:24500,14:32000})[min]})
 }
-function focusArea(t){stopWheel();
+function focusArea(t){lastTarget=[t.lon*rad,t.lat*rad];stopWheel();
  const start=[lon,lat,zoom],target=t.city==='Tokyo'?[139.65,35.5]:[129.12,35.17],goal=clamp((t.city==='Tokyo'?Math.max(4200,Math.min(innerWidth*5,innerHeight*45)):Math.max(5000,innerWidth*3))/(.465*world.clientWidth),12,120);
  const begin=performance.now(),diff=Math.atan2(Math.sin(target[0]*rad-lon),Math.cos(target[0]*rad-lon));
  cancelAnimationFrame(flight);
@@ -273,12 +283,13 @@ $('#allTrips').onclick=()=>choose(trips,'全部行程');function layout(){const 
 function center(){let b=world.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width*.465]}
 function magnify(f,clientX,clientY,pin){
  cancelAnimationFrame(flight);
- const [cx,cy,unit]=center(),next=clamp(zoom*f,.45,Math.max(300,120000/unit));
+ const [cx,cy,unit]=center(),next=clamp(zoom*f,.45,50000000/unit);
  if(next===zoom)return;
  let x=(clientX-cx)/(unit*zoom),y=(cy-clientY)/(unit*zoom);
  if(pin){let d=pin.lon-lon;x=Math.cos(pin.lat)*Math.sin(d);y=Math.cos(lat)*Math.sin(pin.lat)-Math.sin(lat)*Math.cos(pin.lat)*Math.cos(d)}
  if(x*x+y*y<1){
  const z=Math.sqrt(1-x*x-y*y),v=y*Math.cos(lat)+z*Math.sin(lat),target=lon+Math.atan2(x,z*Math.cos(lat)-y*Math.sin(lat));
+ lastTarget=[target,Math.asin(clamp(v,-1,1))];
  const k=Math.min(zoom/next,.99999/Math.max(.00001,Math.hypot(x,y)),Math.sqrt(Math.max(0,1-v*v))/Math.max(.00001,Math.abs(x)));
  const X=x*k,Y=y*k,Z=Math.sqrt(Math.max(0,1-X*X-Y*Y));
  lat=clamp(Math.asin(clamp(v/Math.hypot(Y,Z),-1,1))-Math.atan2(Y,Z),-1.565,1.565);
@@ -286,12 +297,12 @@ function magnify(f,clientX,clientY,pin){
  }
  zoom=next;layout()
 }
-function move(dx,dy){stopWheel();cancelAnimationFrame(flight);lon-=dx/Math.max(.1,Math.cos(lat));lat=clamp(lat+dy,-1.54,1.54);draw()}
+function move(dx,dy){lastTarget=null;stopWheel();cancelAnimationFrame(flight);lon-=dx/Math.max(.1,Math.cos(lat));lat=clamp(lat+dy,-1.54,1.54);draw()}
 const points=new Map;function distance(){let [a,b]=points.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
 canvas.onpointerdown=e=>{stopWheel();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])};
 canvas.onpointermove=e=>{let old=points.get(e.pointerId);if(!old)return;let prev=points.size===2?distance():0;points.set(e.pointerId,[e.clientX,e.clientY]);let f=2.35/(zoom*world.clientWidth);if(prev){let [a,b]=points.values();magnify(distance()/prev,(a[0]+b[0])/2,(a[1]+b[1])/2)}else move((e.clientX-old[0])*f,(e.clientY-old[1])*f)};
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>points.delete(e.pointerId);
-let wheelFrame=0,goalLog=0,velocity=0,previous=0,anchor=[];
+let lastTarget=null;let wheelFrame=0,goalLog=0,velocity=0,previous=0,anchor=[];
 function stopWheel(){cancelAnimationFrame(wheelFrame);wheelFrame=0;velocity=0}
 function wheelStep(time){
  const dt=clamp((time-previous)*.001,.001,.048);previous=time;
@@ -306,11 +317,20 @@ function glide(delta,...point){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){magnify(Math.exp(delta),...point);return}
  if(!wheelFrame){goalLog=Math.log(zoom);previous=performance.now();wheelFrame=requestAnimationFrame(wheelStep)}
  if((goalLog-Math.log(zoom))*delta<0){goalLog=Math.log(zoom);velocity=0}
- goalLog=clamp(goalLog+delta,Math.log(.45),Math.log(Math.max(300,120000/center()[2])))
+ goalLog=clamp(goalLog+delta,Math.log(.45),Math.log(50000000/center()[2]))
 }
 world.addEventListener('wheel',e=>{e.preventDefault();const pin=pins.find(v=>v.el.contains(e.target));glide(clamp(-e.deltaY*(e.deltaMode===1?35:e.deltaMode===2?400:1)*.00165,-.4,.4),e.clientX,e.clientY,pin)},{passive:false});
 canvas.onkeydown=e=>{let d={ArrowLeft:[.15,0],ArrowRight:[-.15,0],ArrowUp:[0,.15],ArrowDown:[0,-.15]}[e.key];if(d){e.preventDefault();move(...d)}};
-$('#reset').onclick=()=>{stopWheel();cancelAnimationFrame(flight);lon=128*rad;lat=30*rad;zoom=.94;layout()};$('#plus').onclick=()=>glide(Math.log(1.35));$('#minus').onclick=()=>glide(-Math.log(1.35));
+$('#reset').onclick=()=>{lastTarget=null;stopWheel();cancelAnimationFrame(flight);lon=128*rad;lat=30*rad;zoom=.94;layout()};$('#plus').onclick=()=>glide(Math.log(1.35));$('#minus').onclick=()=>glide(-Math.log(1.35));
+$('#near').onclick=()=>{
+ stopWheel();cancelAnimationFrame(flight);
+ let dest=lastTarget;
+ if(!dest){let best=Infinity;for(const p of pins){if(p.el.hidden)continue;const dist=Math.acos(clamp(Math.sin(p.lat)*Math.sin(lat)+Math.cos(p.lat)*Math.cos(lat)*Math.cos(p.lon-lon),-1,1));if(dist<best){dest=[p.lon,p.lat];best=dist}}}
+ if(!dest)dest=[lon,lat];
+ const u=center()[2],goal=34000000/u,a=lon,b=lat,delta=Math.atan2(Math.sin(dest[0]-a),Math.cos(dest[0]-a)),initial=zoom,start=performance.now();
+ function tick(time){const t=matchMedia('(prefers-reduced-motion: reduce)').matches?1:clamp((time-start)/1550,0,1),ease=1-Math.pow(1-t,9);lon=a+delta*ease;lat=b+(dest[1]-b)*ease;zoom=initial*Math.pow(goal/initial,t*t*(3-2*t));layout();if(t<1)flight=requestAnimationFrame(tick)}
+ flight=requestAnimationFrame(tick)
+};
 update();setInterval(update,60000);window.onresize=()=>draw();
 loadWorld();
 </script></body></html>
