@@ -7,6 +7,7 @@
 #list{background:#fff;color:#080b10;display:flex;align-items:center;justify-content:space-between;width:158px;padding:14px 18px;font-size:13px;letter-spacing:.08em}#list:hover{background:#ffda83}.legend{display:flex;gap:20px;color:#aeb5c0;margin-top:24px;font-size:12px}.legend span:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 8px 1px 0;background:#ffda83}.legend span+span:before{background:transparent;border:1px solid white}
 .tools{position:absolute;right:3vw;bottom:4vh;display:flex;gap:6px}.tools button{border:1px solid #ffffff40;background:#080b11b0;border-radius:50%;width:40px;height:40px;font-size:20px}.tools button:hover{border-color:white}footer{position:absolute;bottom:4vh;left:7vw;font-size:10px;color:#87919d}dialog{background:#080e16f5;color:white;border:1px solid #fff3;width:min(400px,92vw);padding:26px;backdrop-filter:blur(18px)}dialog::backdrop{background:#0009}dialog h2{font-weight:400;font-size:21px;margin:0 0 22px}dialog a{display:block;border-top:1px solid #fff3;padding:18px 0 10px;font-size:17px}dialog a:hover{color:#ffda83}dialog small{display:block;margin-top:6px;font:12px monospace;color:#adb8c9}dialog button{float:right;font-size:24px;width:36px}#status{position:absolute;top:70%;width:100%;text-align:center;color:#bcc6d4;pointer-events:none}
 @media(max-width:760px){main{flex-direction:column-reverse;justify-content:center;gap:4vh;padding:40px 0 90px;position:relative}#world{width:min(98vw,60svh)}aside{width:86%}h1{font-size:clamp(36px,10vw,64px);margin-bottom:20px}h1 span{display:inline}.legend{margin-top:16px}.tools{bottom:22px;right:6vw}footer{bottom:28px;font-size:9px;max-width:46%}.pin span{font-size:10px}.pin{width:20px}.pin.left{transform:translate(-85%,-50%)}.pin.left:before{transform:translateX(7px)}}
+@media(min-width:761px){main{position:relative;height:100svh;padding-left:5vw}#world{position:absolute;left:67%;top:50%;transform:translate(-50%,-50%);width:min(88vw,180svh)}aside{pointer-events:none}aside button{pointer-events:auto}h1{font-size:clamp(48px,5.5vw,116px);text-shadow:0 3px 22px #000}.tools,footer{z-index:5}}@media(max-width:760px){#world{width:min(120vw,75svh);flex:none}main{gap:1vh}aside{pointer-events:none}aside button{pointer-events:auto}.tools{z-index:5}}
 </style></head>
 <body><main><aside><h1>Daniel <span>Travels</span></h1><button id="list">全部行程 <b>↗</b></button><div class="legend"><span>去過</span><span>即將出發</span></div></aside>
 <div id="world"><canvas aria-label="地球，可拖曳、縮放或使用方向鍵旋轉" tabindex="0"></canvas><div id="status">載入地球影像…</div></div>
@@ -23,14 +24,14 @@ const $=s=>document.querySelector(s),world=$('#world'),canvas=$('canvas'),ctx=ca
 function choose(rows,title){modal.querySelector('h2').textContent=title;const box=modal.querySelector('div');box.replaceChildren();for(const t of [...rows].sort((a,b)=>b.date.localeCompare(a.date))){let link=document.createElement('a'),d=document.createElement('small');link.href=t.path;link.textContent=t.name+' ↗';d.textContent=t.date+' — '+t.end;link.append(d);box.append(link)}modal.showModal()}
 $('#close').onclick=()=>modal.close();modal.onclick=e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()};$('#list').onclick=()=>choose(trips,'全部行程');
 const pins=groupTrips(trips).map(rows=>{const t=rows[0],el=document.createElement(rows.length===1?'a':'button');if(rows.length===1)el.href=t.path;else el.onclick=()=>choose(rows,t.city);el.className='pin';el.hidden=true;let label=document.createElement('span');label.textContent=t.city.toUpperCase()+(rows.length>1?' · '+rows.length:'');el.append(label);el.title=rows.map(v=>v.name+' '+v.date).join(' / ');world.append(el);return {el,rows,lat:t.lat*rad,lon:t.lon*rad}});
-let lon=120*rad,lat=22*rad,zoom=1,frames=0,idle,day,night,sun,ready=false;
+let lon=128*rad,lat=30*rad,zoom=1,frames=0,idle,day,night,sun,ready=false;
 function solar(now){let n=now.getTime()/86400000-10957.5,g=(357.529+.98560028*n)*rad,L=(280.46+.9856474*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,e=23.439*rad;return [Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))-(280.46061837+360.98564736629*n)*rad,Math.asin(Math.sin(e)*Math.sin(L))]}
 function update(){let now=new Date();sun=solar(now);const today=new Date(+now+9*36e5).toISOString().slice(0,10);for(const p of pins)p.el.classList.toggle('future',p.rows.every(t=>t.date>today));draw(true)}
 function project(full){
 let sin=Math.sin(lat),cos=Math.cos(lat),scale=.453*zoom;
 for(let p of pins){let a=Math.cos(p.lat),b=Math.sin(p.lat),d=p.lon-lon,x=.5+scale*a*Math.sin(d),y=.5-scale*(cos*b-sin*a*Math.cos(d));p.el.hidden=!ready||sin*b+cos*a*Math.cos(d)<0||x<.025||x>.975||y<.025||y>.975;p.el.style.left=x*100+'%';p.el.style.top=y*100+'%';p.el.classList.toggle('left',x>.80||p.rows[0].city==='Busan'&&x>.2)}
 if(!ready)return;
-let size=Math.min(full?1550:460,Math.round(world.clientWidth*(full?Math.min(devicePixelRatio,2):1)));if(!size)return;
+let size=Math.min(full?1850:500,Math.round(world.clientWidth*(full?Math.min(devicePixelRatio,2):1)));if(!size)return;
 canvas.width=canvas.height=size;const img=ctx.createImageData(size,size),out=img.data,inv=1/(size*scale),sl=Math.sin(sun[1]),cl=Math.cos(sun[1]),sx=cl*Math.sin(sun[0]-lon),sy=cos*sl-sin*cl*Math.cos(sun[0]-lon),sz=sin*sl+cos*cl*Math.cos(sun[0]-lon);
 for(let j=0,k=0;j<size;j++){let y=(size/2-j-.5)*inv;for(let i=0;i<size;i++,k+=4){let x=(i+.5-size/2)*inv,r=x*x+y*y;if(r>=1){if(r<1.17){out[k]=86;out[k+1]=166;out[k+2]=255;out[k+3]=Math.exp((1-r)*42)*(32+97*Math.max(0,x*sx+y*sy))}continue}
 let z=Math.sqrt(1-r),u=(Math.atan2(x,cos*z-sin*y)+lon)/(2*Math.PI)+.5,v=.5-Math.asin(clamp(y*cos+z*sin,-1,1))/Math.PI,idx=4*((Math.min(1023,v*1024|0)*2048)+((Math.floor(u*2048))&2047)),light=x*sx+y*sy+z*sz,t=clamp((light+.13)/.28,0,1);t=t*t*(3-2*t);
@@ -39,7 +40,7 @@ for(let c=0;c<3;c++)out[k+c]=(day[idx+c]*bright+night[idx+c]*dark)*(.67+.33*z)+e
 }}ctx.putImageData(img,0,0);canvas.style.borderRadius=zoom>1?"0":"50%"}
 function draw(full=false){cancelAnimationFrame(frames);clearTimeout(idle);frames=requestAnimationFrame(()=>project(full));if(!full)idle=setTimeout(()=>draw(true),160)}
 function texture(name){return new Promise((resolve,reject)=>{let urls=['https://cdn.jsdelivr.net/npm/three-globe@2.27.4/example/img/','https://unpkg.com/three-globe@2.27.4/example/img/'];function next(){if(!urls.length)return reject();const im=new Image;im.crossOrigin='anonymous';im.onerror=next;im.onload=()=>{try{let off=document.createElement('canvas');off.width=2048;off.height=1024;let c=off.getContext('2d');c.drawImage(im,0,0,2048,1024);resolve(c.getImageData(0,0,2048,1024).data)}catch{next()}};im.src=urls.shift()+'earth-'+name+'.jpg'}next()})}
-function magnify(f){zoom=clamp(zoom*f,1,4);draw()}
+function magnify(f){zoom=clamp(zoom*f,Math.min(.85,innerHeight*.91/world.clientWidth,innerWidth*.68/world.clientWidth),4);draw()}
 function move(dx,dy){lon-=dx;lat=clamp(lat+dy,-1.54,1.54);draw()}
 const points=new Map;function distance(){let [a,b]=points.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])};
@@ -47,7 +48,7 @@ canvas.onpointermove=e=>{let old=points.get(e.pointerId);if(!old)return;let prev
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>points.delete(e.pointerId);
 canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))};
 canvas.onkeydown=e=>{let d={ArrowLeft:[.15,0],ArrowRight:[-.15,0],ArrowUp:[0,.15],ArrowDown:[0,-.15]}[e.key];if(d){e.preventDefault();move(...d)}};
-$('#reset').onclick=()=>{lon=120*rad;lat=22*rad;zoom=1;draw(true)};$('#plus').onclick=()=>magnify(1.35);$('#minus').onclick=()=>magnify(1/1.35);
+$('#reset').onclick=()=>{lon=128*rad;lat=30*rad;zoom=1;draw(true)};$('#plus').onclick=()=>magnify(1.35);$('#minus').onclick=()=>magnify(1/1.35);
 update();setInterval(update,60000);window.onresize=()=>draw();
 Promise.all([texture('blue-marble'),texture('night')]).then(([a,b])=>{day=a;night=b;ready=true;$('#status').hidden=true;draw(true)}).catch(()=>{$('#status').textContent='地圖暫時無法載入，請點「全部行程」'});
 </script></body></html>
