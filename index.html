@@ -209,7 +209,7 @@ for(let p of pins){
  p.el.classList.toggle('left',left);
  if(!p.min){taken.push([px+(left?-51:51),py+(left?17:-17)]);continue}
  const tag=p.el.firstChild;let ok=false;
- for(let [dx,dy] of (p.name==='江之島'?[[-43,17],[-43,-15],[43,17]]:[[44,-16],[-44,-16],[44,16],[-44,16],[0,-36],[0,36]])){
+ for(let [dx,dy] of (p.name==='鎌倉'?[[-43,17],[-43,-15],[43,17]]:[[44,-16],[-44,-16],[44,16],[-44,16],[0,-36],[0,36]])){
  const X=px+dx,Y=py+dy;if(X<32||X>W-32||Y<20||Y>H-20||taken.some(([u,v])=>Math.abs(X-u)<68&&Math.abs(Y-v)<28))continue;
  tag.style.cssText='left:'+ (7+dx)+'px;right:auto;top:'+(8+dy)+'px;transform:translate(-50%,-50%)';taken.push([X,Y]);ok=true;break}
  if(!ok)p.el.hidden=true;
@@ -248,9 +248,11 @@ if(!loaded)$('#status').textContent='地圖暫時無法載入，請點「全部�
 
 const places=[
 ['東京',35.68,139.69,0,4],['釜山',35.18,129.08,1,4],
-['鎌倉',35.319,139.55,0,8],['江之島',35.3,139.48,0,9],
-['舞濱',35.636,139.883,0,10],['淺草',35.713,139.797,0,11],['藏前',35.704,139.791,0,14],
-['新宿',35.692,139.704,0,11],['澀谷',35.659,139.701,0,12],['表參道',35.665,139.712,0,14],['六本木',35.663,139.731,0,13],['銀座',35.672,139.765,0,13],['築地',35.665,139.772,0,14],['海雲台',35.16,129.16,1,10]];
+['鎌倉',35.319,139.55,0,8],['成田',35.772,140.388,0,9],
+['舞濱',35.636,139.883,0,10],['淺草',35.713,139.797,0,11],
+['鶯谷',35.721,139.779,0,13],['六本木',35.663,139.731,0,13],
+['銀座',35.672,139.765,0,12],['丸之內',35.681,139.766,0,14],
+['海雲台',35.16,129.16,1,10]];
 for(const [name,y,x,id,min] of places.slice(2)){
  const trip=trips[id],rows=trips.filter(v=>v===trip||v.areas?.includes(name));
  const el=document.createElement(rows.length===1?'a':'button');if(rows.length===1)el.href=trip.path;else el.onclick=()=>choose(rows,name);
