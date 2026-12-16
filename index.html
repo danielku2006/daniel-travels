@@ -18,7 +18,7 @@ main.closeup aside h1,main.closeup aside .legend{display:none}main.closeup aside
 <body><main><aside><h1>Daniel <span>Travels</span></h1><button id="list">全部行程 <b>↗</b></button><div class="legend"><span>去過</span><span>即將出發</span></div><div id="areas">區域地圖</div></aside>
 <div id="world"><canvas aria-label="地球，可拖曳、縮放或使用方向鍵旋轉" tabindex="0"></canvas><div id="status">載入地球影像…</div></div>
 <div class="tools"><button aria-label="縮小" id="minus">−</button><button aria-label="放大" id="plus">+</button><button aria-label="回到東亞" id="reset">⟲</button></div>
-<footer><a href="https://github.com/vasturiano/three-globe/tree/master/example/img">three-globe</a> · <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer></main>
+<footer><a href="https://github.com/vasturiano/three-globe/tree/master/example/img">three-globe</a> · <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer">Esri · Vantor · Earthstar Geographics · GIS User Community</a></footer></main>
 <dialog><button aria-label="關閉" id="close">×</button><h2></h2><div></div></dialog>
 <script>
 const trips=[
@@ -37,7 +37,9 @@ function shader(type,source){let s=g.createShader(type);g.shaderSource(s,source)
 shader(g.VERTEX_SHADER,'attribute vec2 pos; varying vec2 coord; void main(){coord=pos;gl_Position=vec4(pos,0.,1.);}');
 shader(g.FRAGMENT_SHADER,`precision highp float;
 varying vec2 coord;
-uniform sampler2D daylight,lights;
+uniform sampler2D daylight,lights,detailTex;
+uniform vec4 bounds;
+uniform vec2 lod;
 uniform vec3 view,solarDir;
 uniform float radius;uniform vec2 halfSize,origin;
 void main(){
@@ -50,7 +52,19 @@ void main(){
  vec3 city=texture2D(lights,uv).rgb;
  vec3 blue=vec3(.22,.55,1.);
  if(r>1.){gl_FragColor=vec4(0.0);return;}
- vec3 c=mix(city*1.22+vec3(.004,.014,.032),land*(.44+.69*sqrt(max(illum,0.))),t);
+ vec3 c=mix(city*.86+vec3(.004,.014,.032),land*(.44+.69*sqrt(max(illum,0.))),t);
+ float phi=clamp((.5-uv.y)*3.14159265,-1.48442,1.48442);
+ vec2 tileUV=(vec2(uv.x,.5-log(tan(.78539816+.5*phi))*.159154943)*lod.x-bounds.xy)/bounds.zw;
+ vec4 local=texture2D(detailTex,clamp(tileUV,0.,1.));
+ float border=min(min(tileUV.x,tileUV.y),min(1.-tileUV.x,1.-tileUV.y));
+ float weight=smoothstep(0.,.012,border)*lod.y*local.a;
+ vec3 source=local.rgb;
+ float value=dot(source,vec3(.28,.59,.13));
+ float lightMap=smoothstep(.04,.77,dot(city,vec3(.4,.5,.1)));
+ float building=smoothstep(.13,.56,value)*smoothstep(-.09,.04,source.r-source.b);
+ vec3 nightView=vec3(.01,.027,.066)+source*vec3(.32,.47,.63)+vec3(1.,.73,.37)*lightMap*building*.69;
+ vec3 dayView=source*(.71+.4*sqrt(max(illum,0.)));
+ c=mix(c,mix(nightView,dayView,t),weight);
  c*=.64+.36*n.z;
  c+=blue*pow(1.-n.z,4.)*(.38+.55*t);
  c+=vec3(.92,.92,1.)*pow(1.-n.z,18.)*(.17+.69*t);
@@ -60,8 +74,12 @@ g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS))throw Error('s
 const buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
 let a=g.getAttribLocation(prog,'pos');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
 const u=k=>g.getUniformLocation(prog,k),textures=[g.createTexture(),g.createTexture()];
-return {upload(i,image){g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,textures[i]);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,image);g.uniform1i(u(i?'lights':'daylight'),i)},
-render(w,h,cx,cy,r,x,y,z){if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}g.viewport(0,0,w,h);g.uniform2f(u('halfSize'),w/2,h/2);g.uniform2f(u('origin'),cx-w/2,h/2-cy);g.uniform3f(u('view'),lon,Math.sin(lat),Math.cos(lat));g.uniform3f(u('solarDir'),x,y,z);g.uniform1f(u('radius'),r);g.drawArrays(g.TRIANGLES,0,3)}}
+const det=g.createTexture();g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,det);g.uniform1i(u('detailTex'),2);
+for(const param of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,param,g.CLAMP_TO_EDGE);
+g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,null);
+return {detail(img){g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,det);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,img)},upload(i,image){g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,textures[i]);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,image);g.uniform1i(u(i?'lights':'daylight'),i)},
+render(w,h,cx,cy,r,x,y,z){if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}g.viewport(0,0,w,h);g.uniform2f(u('halfSize'),w/2,h/2);g.uniform2f(u('origin'),cx-w/2,h/2-cy);g.uniform3f(u('view'),lon,Math.sin(lat),Math.cos(lat));g.uniform3f(u('solarDir'),x,y,z);g.uniform1f(u('radius'),r);const m=activeAtlas;g.uniform4f(u('bounds'),m?.x||0,m?.y||0,m?.cols||1,m?.rows||1);g.uniform2f(u('lod'),m?.n||1,blendDetail(r));g.drawArrays(g.TRIANGLES,0,3)}}
 }
 const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false}),gpu=gl&&renderer(gl),ctx=gpu?null:canvas.getContext('2d');
 const sky=document.createElement('canvas');sky.id='space';sky.setAttribute('aria-hidden','true');document.body.prepend(sky);
@@ -101,6 +119,61 @@ function paintSky(){
 stars();window.addEventListener('resize',stars);
 function solar(now){let n=now.getTime()/86400000-10957.5,g=(357.529+.98560028*n)*rad,L=(280.46+.9856474*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,e=23.439*rad;return [Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))-(280.46061837+360.98564736629*n)*rad,Math.asin(Math.sin(e)*Math.sin(L))]}
 function update(){let now=new Date();sun=solar(now);const today=new Date(+now+9*36e5).toISOString().slice(0,10);for(const p of pins)p.el.classList.toggle('future',p.rows.every(t=>t.date>today));draw(true)}
+let activeAtlas=null,detailTimer,detailJob,detailKey='',detailFade=0;
+const tileCache=new Map();
+function mercY(phi){return .5-Math.asinh(Math.tan(clamp(phi,-1.48442,1.48442)))/(2*Math.PI)}
+function tilePlan(w,h,cx,cy,r){
+ if(r<1650||Math.abs(lat)>1.46)return null;
+ const nx=lon/(2*Math.PI)+.5;
+ let bounds=[Infinity,Infinity,-Infinity,-Infinity];
+ for(let j=0;j<=6;j++)for(let i=0;i<=8;i++){
+ let x=(w*i/8-cx)/r,y=(cy-h*j/6)/r,q=1-x*x-y*y;if(q<.05)continue;
+ let z=Math.sqrt(q),u=nx+Math.atan2(x,Math.cos(lat)*z-Math.sin(lat)*y)/(2*Math.PI),v=mercY(Math.asin(clamp(y*Math.cos(lat)+z*Math.sin(lat),-1,1)));
+ bounds=[Math.min(bounds[0],u),Math.min(bounds[1],v),Math.max(bounds[2],u),Math.max(bounds[3],v)]
+ }
+ const maxSide=Math.min(4096,gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):3072)/256;
+ for(let level=Math.min(17,Math.ceil(Math.log2(2*Math.PI*r*Math.cos(lat)/256)));level>=4;level--){
+ const n=2**level,x=Math.floor(bounds[0]*n),y=Math.max(0,Math.floor(bounds[1]*n)),cols=Math.ceil(bounds[2]*n)-x,rows=Math.min(n,Math.ceil(bounds[3]*n))-y;
+ if(cols<=maxSide&&rows<=maxSide&&cols*rows<=122&&cols>0&&rows>0)return {level,n,x,y,cols,rows,key:[level,x,y,cols,rows].join('/')};
+ }
+ return null
+}
+function requestDetail(w,h,cx,cy,r){
+ const plan=tilePlan(w,h,cx,cy,r),key=plan?.key||'';
+ if(key===detailKey)return;
+ detailKey=key;clearTimeout(detailTimer);if(detailJob)detailJob.abort();
+ if(!plan){activeAtlas=null;canvas.removeAttribute('data-resolution');return}
+ detailTimer=setTimeout(()=>loadDetail(plan),145)
+}
+async function loadDetail(plan){
+ const ctrl=detailJob=new AbortController(),{signal}=ctrl,{n,x,y,cols,rows,level}=plan;
+ const sheet=document.createElement('canvas');sheet.width=256*cols;sheet.height=256*rows;const c=sheet.getContext('2d');
+ const tasks=[];for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)tasks.push([i,j]);
+ let count=0;
+ async function worker(){while(tasks.length&&!signal.aborted){
+ const [i,j]=tasks.shift(),id=level+'/'+(y+j)+'/'+((x+i)%n+n)%n;
+ try{
+ let bitmap=tileCache.get(id);
+ if(!bitmap){const res=await fetch('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+id,{signal});if(!res.ok)continue;
+ bitmap=await createImageBitmap(await res.blob());if(signal.aborted){bitmap.close();return}
+ tileCache.set(id,bitmap);if(tileCache.size>190){const first=tileCache.keys().next().value;tileCache.get(first).close();tileCache.delete(first)}
+ }
+ c.drawImage(bitmap,i*256,j*256,256,256);count++
+ }catch(e){if(signal.aborted)return}
+ }}
+ await Promise.all(Array.from({length:9},worker));if(signal.aborted||plan.key!==detailKey)return;
+ if(!count){detailKey='';return}
+ let fade=!activeAtlas;activeAtlas=plan;
+ if(gpu)gpu.detail(sheet);else plan.data=c.getImageData(0,0,sheet.width,sheet.height).data;
+ canvas.dataset.resolution='L'+level+' · '+count+'/'+(cols*rows);
+ detailFade=fade?performance.now():0;draw(true);
+}
+function blendDetail(r){
+ if(!activeAtlas)return 0;
+ const amount=detailFade?Math.min(1,(performance.now()-detailFade)/340):1;
+ if(amount<1)draw(true);
+ return amount*clamp((r-1650)/2300,0,1)
+}
 function project(full){
 paintSky();
 const box=world.getBoundingClientRect(),cx=box.left+box.width/2,cy=box.top+box.height/2,R=.465*box.width*zoom;
@@ -127,12 +200,19 @@ if(width<=0||height<=0)return;
 Object.assign(canvas.style,{left:(left-box.left)+'px',top:(top-box.top)+'px',width:width+'px',height:height+'px',clipPath:'circle('+R+'px at '+(cx-left)+'px '+(cy-top)+'px)'});
 const density=Math.min(devicePixelRatio||1,(gpu?4096:full?2000:800)/Math.max(width,height)),w=Math.round(width*density),h=Math.round(height*density),ox=(cx-left)*density,oy=(cy-top)*density,radius=R*density;
 const sl=Math.sin(sun[1]),cl=Math.cos(sun[1]),sx=cl*Math.sin(sun[0]-lon),sy=cos*sl-sin*cl*Math.cos(sun[0]-lon),sz=sin*sl+cos*cl*Math.cos(sun[0]-lon);
+requestDetail(w,h,ox,oy,radius);
 if(gpu){gpu.render(w,h,ox,oy,radius,sx,sy,sz);return}
+const tile=activeAtlas,amount=blendDetail(radius);
 canvas.width=w;canvas.height=h;const img=ctx.createImageData(w,h),out=img.data,inv=1/radius;
 for(let j=0,k=0;j<h;j++){let y=(oy-j-.5)*inv;for(let i=0;i<w;i++,k+=4){let x=(i+.5-ox)*inv,r=x*x+y*y;if(r>=1)continue;
 let z=Math.sqrt(1-r),u=(Math.atan2(x,cos*z-sin*y)+lon)/(2*Math.PI)+.5,v=.5-Math.asin(clamp(y*cos+z*sin,-1,1))/Math.PI,idx=4*((Math.min(1023,v*1024|0)*2048)+((Math.floor(u*2048))&2047)),light=x*sx+y*sy+z*sz,t=clamp((light+.13)/.28,0,1);t=t*t*(3-2*t);
 let bright=t*(.38+.66*Math.sqrt(Math.max(0,light))),dark=(1-t)*1.24,edge=(1-z)**4*(.21+.79*t);
-for(let c=0;c<3;c++)out[k+c]=(day[idx+c]*bright+night[idx+c]*dark)*(.67+.33*z)+edge*(c===0?76:c===1?157:254);out[k+3]=255
+for(let c=0;c<3;c++)out[k+c]=(day[idx+c]*bright+night[idx+c]*dark)*(.67+.33*z)+edge*(c===0?76:c===1?157:254);if(tile&&amount>0){
+ let tx=Math.floor((u*tile.n-tile.x)*256),ty=Math.floor((mercY((.5-v)*Math.PI)*tile.n-tile.y)*256);
+ if(tx>=0&&ty>=0&&tx<tile.cols*256&&ty<tile.rows*256){
+ let q=(ty*tile.cols*256+tx)*4,src=tile.data;
+ if(src[q+3])for(let channel=0;channel<3;channel++)out[k+channel]=out[k+channel]*(1-amount)+amount*(src[q+channel]*(.54+.46*t)+(1-t)*(night[idx+channel]*.22+channel*6))
+ }}out[k+3]=255
 }}ctx.putImageData(img,0,0)}
 function draw(full=false){cancelAnimationFrame(frames);clearTimeout(idle);frames=requestAnimationFrame(()=>project(full));if(!full&&!gpu)idle=setTimeout(()=>draw(true),160)}
 function texture(name,hd=false){return new Promise((resolve,reject)=>{
@@ -171,7 +251,7 @@ function layout(){$('main').classList.toggle('closeup',zoom>2.1);draw()}
 function center(){let b=world.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width*.465]}
 function magnify(f,clientX,clientY,pin){
  cancelAnimationFrame(flight);
- const [cx,cy,unit]=center(),next=clamp(zoom*f,.45,Math.max(120,40000/unit));
+ const [cx,cy,unit]=center(),next=clamp(zoom*f,.45,Math.max(300,120000/unit));
  if(next===zoom)return;
  let x=(clientX-cx)/(unit*zoom),y=(cy-clientY)/(unit*zoom);
  if(pin){let d=pin.lon-lon;x=Math.cos(pin.lat)*Math.sin(d);y=Math.cos(lat)*Math.sin(pin.lat)-Math.sin(lat)*Math.cos(pin.lat)*Math.cos(d)}
