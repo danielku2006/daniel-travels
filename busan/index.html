@@ -3,21 +3,38 @@
 [hidden]{display:none!important}#opening{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#183756,#08182c 64%,#040e1b);color:#fff5df;padding:56px 20px 36px}#opening:before{content:"";position:absolute;inset:13px;border:1px solid #dfbe8055;border-radius:20px;pointer-events:none}
 .home{position:absolute;left:26px;top:26px;color:#dfc799;font:13px system-ui;padding:6px}canvas{width:min(92vw,55svh,520px);aspect-ratio:1.18;display:block}h1{font:400 clamp(46px,9svh,86px)/.93 Georgia;letter-spacing:.07em;margin:8px 0}em{color:#eac787;letter-spacing:0;font-size:.8em}#opening p{letter-spacing:.2em;color:#e3cea3;font-size:12px;margin:18px 0 26px}#start{background:linear-gradient(120deg,#f3dca8,#d4b176);color:#11263e;padding:14px 38px;letter-spacing:.12em}
 header{padding:24px 12px}header h1{font-size:38px}header button,header a{background:none;border:none;color:#e7c890;font-size:13px;padding:9px;font-weight:400}.days button{line-height:1.8}.days{position:sticky;top:0;background:#fbf7ec;padding:10px 0}#body{padding-top:5px}h2{font-size:23px;margin-top:24px}h3{font-size:18px}.tick[aria-pressed=true]{background:#142942;color:white}.tick{flex-shrink:0}.route{margin-bottom:0}.tag{background:#ede3ce}.time{font-size:14px}.top{flex-wrap:wrap}.card{padding:18px}button:focus-visible,a:focus-visible{outline:3px solid #cd974c;outline-offset:3px}
-</style><script defer src="fireworks.js"></script></head><body>
+</style><script defer src="fireworks.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&amp;display=swap"><style>
+.boarding small,.boarding h2,.boarding .num,.flightnum{font-family:"Share Tech Mono","OCR B","OCR B Std",ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums;font-weight:400;letter-spacing:.03em}
+.boarding h2{font-size:clamp(16px,5.38vw,30px);line-height:1.18;white-space:nowrap;margin:8px 0 12px}
+.boarding small{font-size:16px;letter-spacing:.075em}.boarding .num{font-size:1.08em}
+@media(max-width:360px){.boarding h2{font-size:4.9vw;letter-spacing:0}}
+</style><style>nav{z-index:15}.days{top:44px;z-index:4}.boarding .air{font-size:13px;float:right}.boarding .route{margin:8px 0 0}.stay-info{display:flex;flex-wrap:wrap;gap:14px 32px;padding:12px 0;border-block:1px solid #eadfcd}.stay-info b{display:block;font-size:18px}.stay-info span{font-size:13px}.overview h2{margin:20px 0 10px}.overview .boarding h2{margin:8px 0 12px}.overview .muted{line-height:1.7}.overview .card{margin-bottom:22px}.quick{display:flex;gap:8px;margin:18px 0 0}.quick button{flex:1;border:1px solid #d6c8ad;background:#fffdf7;color:#142942;padding:12px 4px;border-radius:10px;font-size:13px}.quick b{display:block;font:18px Georgia;margin-bottom:5px}.stay-info+div{margin:12px 0 0}</style></head><body>
 <section id="opening"><a class="home" href="../">← 旅行首頁</a><canvas id="fireworks" aria-hidden="true"></canvas><h1>BUSAN<br><em>New Year</em></h1><p>釜山新年之旅 ｜ 2027.01.01 – 03</p><button id="start" class="start">在釜山迎接新年 →</button></section>
 <main hidden><header><a href="../">← 旅行首頁</a><button id="replay">重看煙火</button><h1>Busan <em>New Year</em></h1><div class="gold">2027.01.01 – 03</div></header>
-<div id="body"><div class="days" aria-label="選擇日期"><button>Day 1<br>1/1 五</button><button>Day 2<br>1/2 六</button><button>Day 3<br>1/3 日</button></div><section id="events" aria-live="polite"></section></div></main>
+<nav aria-label="釜山行程"><button class="on" aria-pressed="true">旅行總覽</button><button aria-pressed="false">每日行程</button><button aria-pressed="false">航班與住宿</button></nav>
+<div id="body"><div class="overview">
+<div class="quick"><button><b>01.01</b>抵達釜山</button><button><b>01.02</b>待安排</button><button><b>01.03</b>返回台北</button></div>
+<h2>航班資訊</h2>
+<div class="ticket boarding"><span class="air">易斯達航空</span><small>ZE984 · 01/01</small><h2>02:50 TPE → 06:05 PUS</h2>台北桃園 T1 → 釜山金海<div class="route">去程 · <span class="num">12/31</span> 晚間前往機場</div></div>
+<div class="ticket boarding"><span class="air">台灣虎航</span><small>IT607 · 01/03</small><h2>20:50 PUS → 22:30 TPE</h2>釜山金海 → 台北桃園 T1<div class="route">回程 · 已加購託運行李 <span class="num">15 kg</span>（1 件）</div></div>
+<div class="muted">起降均為當地時間，韓國快台灣 1 小時。</div>
+<h2>訂房資訊</h2><article class="card"><h3>L7 HAEUNDAE by LOTTE HOTELS</h3><p>海雲台 · 2 晚<br>Superior Queen Town View</p><div class="stay-info"><span>1 月 1 日（五）入住<b>15:00</b></span><span>1 月 3 日（日）退房<b>11:00</b></span></div><div lang="ko">L7 해운대 바이 롯데</div><a class="link" href="https://map.naver.com/p/search/L7%20해운대%20바이%20롯데" target="_blank" rel="noopener">飯店地圖 ↗</a></article>
+</div><section id="daily" hidden><div class="days" aria-label="選擇日期"><button>Day 1<br>1/1 五</button><button>Day 2<br>1/2 六</button><button>Day 3<br>1/3 日</button></div><section id="events" aria-live="polite"></section></section></div></main>
 <script>
 const days=[
-[['flight','02:50 → 06:05','桃園 → 釜山','ZE984 ・ 起降均為當地時間','김해국제공항'],['spa','上午','Spa Land','元旦營業時間待確認','스파랜드 센텀시티','暫定'],['in','入住','海雲台','住宿兩晚，1 月 3 日退房']],
+[['flight','02:50 → 06:05','桃園 → 釜山','ZE984 ・ 起降均為當地時間','김해국제공항'],['spa','上午','Spa Land','元旦營業時間待確認','스파랜드 센텀시티','暫定'],['in','15:00 入住','L7 HAEUNDAE','海雲台 · 住宿兩晚','L7 해운대 바이 롯데']],
 [],
-[['out','退房','海雲台',''],['return','20:50 → 22:30','釜山 → 桃園','IT607 ・ 起降均為當地時間','김해국제공항']]
+[['out','11:00 前退房','L7 HAEUNDAE','海雲台','L7 해운대 바이 롯데'],['return','20:50 → 22:30','釜山 → 桃園','IT607 ・ 起降均為當地時間','김해국제공항']]
 ];
 const buttons=[...document.querySelectorAll('.days button')],events=document.querySelector('#events'),cover=document.querySelector('#opening'),main=document.querySelector('main'),done=new Set();
 try{JSON.parse(localStorage.getItem('busan2027')||'[]').forEach(k=>done.add(k))}catch{}
-function show(i){buttons.forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});events.innerHTML='<h2>1 月 '+(i+1)+' 日</h2>'+(days[i].length?days[i].map(([key,time,name,info,place,tag])=>`<article class="card ${done.has(key)?'done':''}"><div class="top"><span class="time">${time}</span>${tag?'<span class="tag">'+tag+'</span>':''}<button class="tick" aria-label="完成 ${name}" aria-pressed="${done.has(key)}" data-key="${key}">✓</button></div><h3>${name}</h3>${info?'<p class="route">'+info+'</p>':''}${place?'<a class="link" rel="noopener" target="_blank" href="https://map.naver.com/p/search/'+encodeURIComponent(place)+'">NAVER 地圖 ↗</a>':''}</article>`).join(''):'<p class="muted">行程待安排</p>')}
+function show(i){buttons.forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});events.innerHTML='<h2>1 月 '+(i+1)+' 日</h2>'+(days[i].length?days[i].map(([key,time,name,info,place,tag])=>`<article class="card ${done.has(key)?'done':''}"><div class="top"><span class="time ${key==='flight'||key==='return'?'flightnum':''}">${time}</span>${tag?'<span class="tag">'+tag+'</span>':''}<button class="tick" aria-label="完成 ${name}" aria-pressed="${done.has(key)}" data-key="${key}">✓</button></div><h3>${name}</h3>${info?'<p class="route">'+info+'</p>':''}${place?'<a class="link" rel="noopener" target="_blank" href="https://map.naver.com/p/search/'+encodeURIComponent(place)+'">NAVER 地圖 ↗</a>':''}</article>`).join(''):'<p class="muted">行程待安排</p>')}
 events.onclick=e=>{const b=e.target.closest('.tick');if(!b)return;let k=b.dataset.key;done.has(k)?done.delete(k):done.add(k);b.setAttribute('aria-pressed',done.has(k));b.closest('article').classList.toggle('done',done.has(k));try{localStorage.setItem('busan2027',JSON.stringify([...done]))}catch{}};
 buttons.forEach((b,i)=>b.onclick=()=>{show(i);scrollTo(0,0)});show(0);
-function enter(on){cover.hidden=on;main.hidden=!on;scrollTo(0,0);(on?document.querySelector('.days .on'):document.querySelector('#start')).focus({preventScroll:true})}
+const tabs=[...document.querySelectorAll('nav button')];
+function selectView(n){tabs.forEach((b,i)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});document.querySelector('.overview').hidden=n===1;document.querySelector('.quick').hidden=n!==0;document.querySelector('#daily').hidden=n!==1;scrollTo(0,0)}
+tabs.forEach((b,i)=>b.onclick=()=>selectView(i));
+document.querySelectorAll('.quick button').forEach((b,i)=>b.onclick=()=>{selectView(1);show(i)});
+function enter(on){cover.hidden=on;main.hidden=!on;scrollTo(0,0);(on?document.querySelector('nav .on'):document.querySelector('#start')).focus({preventScroll:true})}
 document.querySelector('#start').onclick=()=>enter(true);document.querySelector('#replay').onclick=()=>enter(false)
 </script></body></html>
