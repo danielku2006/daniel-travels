@@ -20,6 +20,9 @@ main.closeup aside *{pointer-events:none!important}
 main.closeup #compact{visibility:visible;opacity:1;transform:none;transition:transform .4s .19s,opacity .35s .19s,visibility 0s}
 @media(max-width:760px){main #world{position:absolute;left:50%;top:34svh;transform:translate(-50%,-50%)}main aside{position:absolute;top:66%;left:7%}main{min-height:max(100svh,690px)}#compact{left:8px;gap:14px}main.closeup{min-height:100svh}}
 @media(prefers-reduced-motion:reduce){aside,#compact,main.closeup #compact{transition:none}}
+main,#world,.pin,.pin span{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#world #roofLayer{position:absolute;pointer-events:none;border-radius:0;z-index:1}
+@media(max-width:760px){main{min-height:100svh;height:100svh}main aside{top:64svh}main aside h1{margin-bottom:12px}main aside .legend{margin-top:10px}#areas{margin-top:6px}footer{max-width:38%;font-size:8px;bottom:15px}.tools{right:3vw;gap:4px}.tools button{width:36px;height:36px}}
 </style></head>
 <body><main><aside><h1>Daniel <span>Travels</span></h1><button id="list">全部行程 <b>↗</b></button><div class="legend"><span>去過</span><span>即將出發</span></div><div id="areas">區域地圖</div></aside><nav id="compact" aria-label="近距離行程選單"><button id="allTrips">全部行程 ↗</button></nav>
 <div id="world"><canvas aria-label="地球，可拖曳、縮放或使用方向鍵旋轉" tabindex="0"></canvas><div id="status">載入地球影像…</div></div>
@@ -132,6 +135,20 @@ function paintSky(){
 stars();window.addEventListener('resize',stars);
 function solar(now){let n=now.getTime()/86400000-10957.5,g=(357.529+.98560028*n)*rad,L=(280.46+.9856474*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,e=23.439*rad;return [Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))-(280.46061837+360.98564736629*n)*rad,Math.asin(Math.sin(e)*Math.sin(L))]}
 function update(){let now=new Date();sun=solar(now);const today=new Date(+now+9*36e5).toISOString().slice(0,10);for(const p of pins)p.el.classList.toggle('future',p.rows.every(t=>t.date>today));draw(true)}
+const roofLayer=document.createElement('canvas');roofLayer.id='roofLayer';roofLayer.hidden=true;world.append(roofLayer);
+function drawRoof(w,h,cx,cy,r,lit){
+ const m=activeAtlas;
+ if(!m?.sheet||r<1300000||!coverage){roofLayer.hidden=true;return}
+ const px=2*Math.PI*r*Math.cos(lat)/(m.n*256);
+ const x=cx-((lon/(2*Math.PI)+.5)*m.n-m.x)*256*px;
+ const y=cy-(mercY(lat)*m.n-m.y)*256*px;
+ if(x>0||y>0||x+m.sheet.width*px<w||y+m.sheet.height*px<h){roofLayer.hidden=true;return}
+ if(roofLayer.width!==w||roofLayer.height!==h){roofLayer.width=w;roofLayer.height=h}
+ const rc=roofLayer.getContext('2d');rc.imageSmoothingEnabled=true;
+ rc.drawImage(m.sheet,x,y,m.sheet.width*px,m.sheet.height*px);
+ Object.assign(roofLayer.style,{left:canvas.style.left,top:canvas.style.top,width:canvas.style.width,height:canvas.style.height,opacity:clamp((r-1300000)/1000000,0,1)*coverage,filter:lit<0?'brightness(.88) saturate(.83)':'none'});
+ roofLayer.hidden=false
+}
 let activeAtlas=null,detailTimer,detailJob,detailKey='',detailFade=0;
 const tileCache=new Map();
 function mercY(phi){return .5-Math.asinh(Math.tan(clamp(phi,-1.48442,1.48442)))/(2*Math.PI)}
@@ -193,7 +210,7 @@ async function loadDetail(plan,attempt=0){
  }else detailKey='';
  return
  }
- let fade=!activeAtlas;activeAtlas=plan;
+ let fade=!activeAtlas;plan.sheet=sheet;activeAtlas=plan;
  if(gpu)gpu.detail(sheet);else plan.data=c.getImageData(0,0,sheet.width,sheet.height).data;
  canvas.dataset.resolution='L'+level+' · '+count+'/'+(cols*rows);
  detailFade=fade?performance.now():0;draw(true);
@@ -231,7 +248,7 @@ Object.assign(canvas.style,{left:(left-box.left)+'px',top:(top-box.top)+'px',wid
 const density=Math.min(devicePixelRatio||1,(gpu?4096:full?2000:800)/Math.max(width,height)),w=Math.round(width*density),h=Math.round(height*density),ox=(cx-left)*density,oy=(cy-top)*density,radius=R*density;
 const sl=Math.sin(sun[1]),cl=Math.cos(sun[1]),sx=cl*Math.sin(sun[0]-lon),sy=cos*sl-sin*cl*Math.cos(sun[0]-lon),sz=sin*sl+cos*cl*Math.cos(sun[0]-lon);
 requestDetail(w,h,ox,oy,radius);
-if(gpu){gpu.render(w,h,ox,oy,radius,sx,sy,sz);return}
+drawRoof(w,h,ox,oy,radius,sz);if(gpu){gpu.render(w,h,ox,oy,radius,sx,sy,sz);return}
 const tile=activeAtlas,amount=blendDetail(radius);
 canvas.width=w;canvas.height=h;const img=ctx.createImageData(w,h),out=img.data,inv=1/radius;
 for(let j=0,k=0;j<h;j++){let y=(oy-j-.5)*inv;for(let i=0;i<w;i++,k+=4){let x=(i+.5-ox)*inv,r=x*x+y*y;if(r>=1)continue;
@@ -299,10 +316,37 @@ function magnify(f,clientX,clientY,pin){
 }
 function move(dx,dy){lastTarget=null;stopWheel();cancelAnimationFrame(flight);lon-=dx/Math.max(.1,Math.cos(lat));lat=clamp(lat+dy,-1.54,1.54);draw()}
 const points=new Map;function distance(){let [a,b]=points.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
-canvas.onpointerdown=e=>{stopWheel();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])};
+canvas.onpointerdown=e=>{if(e.pointerType==="touch"&&("ontouchstart" in window||typeof TouchEvent!=="undefined"))return;stopWheel();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])};
 canvas.onpointermove=e=>{let old=points.get(e.pointerId);if(!old)return;let prev=points.size===2?distance():0;points.set(e.pointerId,[e.clientX,e.clientY]);let f=2.35/(zoom*world.clientWidth);if(prev){let [a,b]=points.values();magnify(distance()/prev,(a[0]+b[0])/2,(a[1]+b[1])/2)}else move((e.clientX-old[0])*f,(e.clientY-old[1])*f)};
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>points.delete(e.pointerId);
-let lastTarget=null;let wheelFrame=0,goalLog=0,velocity=0,previous=0,anchor=[];
+let lastTarget=null;const surface=$('main');
+let gesture=null,blockTap=0;
+function fingers(touches){
+ const a=touches[0],b=touches[1];
+ if(!a)return null;
+ return b?{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}:{x:a.clientX,y:a.clientY,d:0}
+}
+surface.addEventListener('touchstart',e=>{
+ if(e.touches.length===1&&e.target.closest('.tools,aside,footer,nav')){gesture=null;return}
+ stopWheel();cancelAnimationFrame(flight);gesture=fingers(e.touches);
+ if(e.touches.length>1){if(e.cancelable)e.preventDefault();blockTap=Date.now()+550}
+},{passive:false});
+surface.addEventListener('touchmove',e=>{
+ if(!gesture)return;
+ const now=fingers(e.touches),prev=gesture;if(!now)return;
+ if(e.cancelable)e.preventDefault();
+ if(now.d&&prev.d){
+  blockTap=Date.now()+550;
+  magnify(now.d/prev.d,prev.x,prev.y);
+ }else if(Math.hypot(now.x-prev.x,now.y-prev.y)<3)return;
+ const step=1/(zoom*center()[2]);
+ if(now.x!==prev.x||now.y!==prev.y)move((now.x-prev.x)*step,(now.y-prev.y)*step);
+ gesture=now;blockTap=Date.now()+450;
+},{passive:false});
+surface.addEventListener('touchend',e=>{if(gesture?.d&&e.cancelable)e.preventDefault();gesture=fingers(e.touches)},{passive:false});
+surface.addEventListener('touchcancel',()=>{gesture=null});
+surface.addEventListener('click',e=>{if(e.target.closest('.pin')&&Date.now()<blockTap){e.preventDefault();e.stopPropagation()}},true);
+let wheelFrame=0,goalLog=0,velocity=0,previous=0,anchor=[];
 function stopWheel(){cancelAnimationFrame(wheelFrame);wheelFrame=0;velocity=0}
 function wheelStep(time){
  const dt=clamp((time-previous)*.001,.001,.048);previous=time;
