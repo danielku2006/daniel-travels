@@ -195,7 +195,7 @@ for(let p of pins){
  if(!ok)p.el.hidden=true;
 }
 if(!ready)return;
-const left=Math.max(0,Math.floor(cx-R-2)),top=Math.max(0,Math.floor(cy-R-2)),width=Math.min(W,Math.ceil(cx+R+2))-left,height=Math.min(H,Math.ceil(cy+R+2))-top;
+const left=0,top=0,width=W,height=H;
 if(width<=0||height<=0)return;
 Object.assign(canvas.style,{left:(left-box.left)+'px',top:(top-box.top)+'px',width:width+'px',height:height+'px',clipPath:'circle('+R+'px at '+(cx-left)+'px '+(cy-top)+'px)'});
 const density=Math.min(devicePixelRatio||1,(gpu?4096:full?2000:800)/Math.max(width,height)),w=Math.round(width*density),h=Math.round(height*density),ox=(cx-left)*density,oy=(cy-top)*density,radius=R*density;
@@ -237,7 +237,7 @@ for(const [name,y,x,id,min] of places.slice(2)){
  el.hidden=true;el.className='pin local';el.title=trip.name;let label=document.createElement('span');label.textContent=name;el.append(label);world.append(el);
  pins.push({el,name,rows,lat:y*rad,lon:x*rad,min:({8:2100,9:2300,10:4000,11:10500,12:15500,13:24500,14:32000})[min]})
 }
-function focusArea(t){
+function focusArea(t){stopWheel();
  const start=[lon,lat,zoom],target=t.city==='Tokyo'?[139.65,35.5]:[129.12,35.17],goal=clamp((t.city==='Tokyo'?Math.max(4200,Math.min(innerWidth*5,innerHeight*45)):Math.max(5000,innerWidth*3))/(.465*world.clientWidth),12,120);
  const begin=performance.now(),diff=Math.atan2(Math.sin(target[0]*rad-lon),Math.cos(target[0]*rad-lon));
  cancelAnimationFrame(flight);
@@ -264,14 +264,31 @@ function magnify(f,clientX,clientY,pin){
  }
  zoom=next;layout()
 }
-function move(dx,dy){cancelAnimationFrame(flight);lon-=dx/Math.max(.1,Math.cos(lat));lat=clamp(lat+dy,-1.54,1.54);draw()}
+function move(dx,dy){stopWheel();cancelAnimationFrame(flight);lon-=dx/Math.max(.1,Math.cos(lat));lat=clamp(lat+dy,-1.54,1.54);draw()}
 const points=new Map;function distance(){let [a,b]=points.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])};
+canvas.onpointerdown=e=>{stopWheel();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])};
 canvas.onpointermove=e=>{let old=points.get(e.pointerId);if(!old)return;let prev=points.size===2?distance():0;points.set(e.pointerId,[e.clientX,e.clientY]);let f=2.35/(zoom*world.clientWidth);if(prev){let [a,b]=points.values();magnify(distance()/prev,(a[0]+b[0])/2,(a[1]+b[1])/2)}else move((e.clientX-old[0])*f,(e.clientY-old[1])*f)};
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>points.delete(e.pointerId);
-world.addEventListener('wheel',e=>{e.preventDefault();const p=pins.find(v=>v.el.contains(e.target));magnify(Math.exp(clamp(-e.deltaY*(e.deltaMode?16:1)*.002,-.45,.45)),e.clientX,e.clientY,p)},{passive:false});
+let wheelFrame=0,goalLog=0,velocity=0,previous=0,anchor=[];
+function stopWheel(){cancelAnimationFrame(wheelFrame);wheelFrame=0;velocity=0}
+function wheelStep(time){
+ const dt=clamp((time-previous)*.001,.001,.048);previous=time;
+ const a=22,delta=Math.log(zoom)-goalLog,b=velocity+a*delta,damp=Math.exp(-a*dt);
+ const residual=(delta+b*dt)*damp;velocity=(velocity-a*b*dt)*damp;
+ const done=Math.abs(residual)<.00012&&Math.abs(velocity)<.005;
+ magnify(Math.exp(goalLog+(done?0:residual))/zoom,...anchor);
+ if(done)stopWheel();else wheelFrame=requestAnimationFrame(wheelStep)
+}
+function glide(delta,...point){
+ cancelAnimationFrame(flight);anchor=point;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){magnify(Math.exp(delta),...point);return}
+ if(!wheelFrame){goalLog=Math.log(zoom);previous=performance.now();wheelFrame=requestAnimationFrame(wheelStep)}
+ if((goalLog-Math.log(zoom))*delta<0){goalLog=Math.log(zoom);velocity=0}
+ goalLog=clamp(goalLog+delta,Math.log(.45),Math.log(Math.max(300,120000/center()[2])))
+}
+world.addEventListener('wheel',e=>{e.preventDefault();const pin=pins.find(v=>v.el.contains(e.target));glide(clamp(-e.deltaY*(e.deltaMode===1?35:e.deltaMode===2?400:1)*.00165,-.4,.4),e.clientX,e.clientY,pin)},{passive:false});
 canvas.onkeydown=e=>{let d={ArrowLeft:[.15,0],ArrowRight:[-.15,0],ArrowUp:[0,.15],ArrowDown:[0,-.15]}[e.key];if(d){e.preventDefault();move(...d)}};
-$('#reset').onclick=()=>{cancelAnimationFrame(flight);lon=128*rad;lat=30*rad;zoom=.94;layout()};$('#plus').onclick=()=>magnify(1.35);$('#minus').onclick=()=>magnify(1/1.35);
+$('#reset').onclick=()=>{stopWheel();cancelAnimationFrame(flight);lon=128*rad;lat=30*rad;zoom=.94;layout()};$('#plus').onclick=()=>glide(Math.log(1.35));$('#minus').onclick=()=>glide(-Math.log(1.35));
 update();setInterval(update,60000);window.onresize=()=>draw();
 loadWorld();
 </script></body></html>
