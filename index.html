@@ -136,18 +136,50 @@ stars();window.addEventListener('resize',stars);
 function solar(now){let n=now.getTime()/86400000-10957.5,g=(357.529+.98560028*n)*rad,L=(280.46+.9856474*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,e=23.439*rad;return [Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))-(280.46061837+360.98564736629*n)*rad,Math.asin(Math.sin(e)*Math.sin(L))]}
 function update(){let now=new Date();sun=solar(now);const today=new Date(+now+9*36e5).toISOString().slice(0,10);for(const p of pins)p.el.classList.toggle('future',p.rows.every(t=>t.date>today));draw(true)}
 const roofLayer=document.createElement('canvas');roofLayer.id='roofLayer';roofLayer.hidden=true;world.append(roofLayer);
+const backdrop=new Map(),pending=new Map();
+function keepLayer(m){
+ backdrop.set(m.level,m);
+ let pixels=0;
+ for(const [k,q] of [...backdrop].reverse()){
+ pixels+=q.cols*q.rows*65536;
+ if(pixels>14500000&&q!==activeAtlas)backdrop.delete(k)
+ }
+}
+function prepareParents(plan){
+ if(!plan||plan.level<10)return;
+ for(const level of [8,11,14,16]){
+ if(level>=plan.level-1)continue;
+ const n=2**level,b=plan.bounds,x=Math.floor((b[0]+b[2])*n/2)-1,y=Math.floor((b[1]+b[3])*n/2)-1;
+ const key=[level,x,y].join(':');
+ if(pending.has(level)||backdrop.get(level)?.key===key||atlasCoverage(backdrop.get(level),plan)===1)continue;
+ pending.set(level,key);
+ const sheet=document.createElement('canvas');sheet.width=sheet.height=768;
+ const c=sheet.getContext('2d');
+ Promise.all(Array.from({length:9},async(_,j)=>{
+ const col=j%3,row=Math.floor(j/3),id=level+'/'+(y+row)+'/'+((x+col)%n+n)%n;
+ const res=await fetch('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+id,{priority:'low'});
+ if(!res.ok)throw Error();
+ const im=await createImageBitmap(await res.blob());c.drawImage(im,256*col,256*row,256,256);im.close()
+ })).then(()=>{keepLayer({sheet,n,level,cols:3,rows:3,x,y,key});draw(true)}).catch(()=>{}).finally(()=>pending.delete(level))
+ }
+}
+let lastGood=0;
 function drawRoof(w,h,cx,cy,r,lit){
- const m=activeAtlas;
- if(!m?.sheet||r<1300000||!coverage){roofLayer.hidden=true;return}
+ if(r<95000){roofLayer.hidden=true;lastGood=0;return}
+ const candidates=[activeAtlas,...backdrop.values()].filter(m=>m?.sheet).sort((a,b)=>b.level-a.level);
+ for(const m of candidates){
  const px=2*Math.PI*r*Math.cos(lat)/(m.n*256);
  const x=cx-((lon/(2*Math.PI)+.5)*m.n-m.x)*256*px;
  const y=cy-(mercY(lat)*m.n-m.y)*256*px;
- if(x>0||y>0||x+m.sheet.width*px<w||y+m.sheet.height*px<h){roofLayer.hidden=true;return}
+ if(x>0||y>0||x+m.sheet.width*px<w||y+m.sheet.height*px<h)continue;
  if(roofLayer.width!==w||roofLayer.height!==h){roofLayer.width=w;roofLayer.height=h}
  const rc=roofLayer.getContext('2d');rc.imageSmoothingEnabled=true;
  rc.drawImage(m.sheet,x,y,m.sheet.width*px,m.sheet.height*px);
- Object.assign(roofLayer.style,{left:canvas.style.left,top:canvas.style.top,width:canvas.style.width,height:canvas.style.height,opacity:clamp((r-1300000)/1000000,0,1)*coverage,filter:lit<0?'brightness(.88) saturate(.83)':'none'});
- roofLayer.hidden=false
+ Object.assign(roofLayer.style,{left:canvas.style.left,top:canvas.style.top,width:canvas.style.width,height:canvas.style.height,opacity:clamp((r-95000)/85000,0,1),filter:lit<0?'brightness(.84) saturate(.86)':'none'});
+ roofLayer.hidden=false;roofLayer.dataset.resolution='L'+m.level;lastGood=performance.now();return
+ }
+ if(!roofLayer.hidden&&performance.now()-lastGood<650){draw(true);return}
+ roofLayer.hidden=true
 }
 let activeAtlas=null,detailTimer,detailJob,detailKey='',detailFade=0;
 const tileCache=new Map();
@@ -183,7 +215,7 @@ function requestDetail(w,h,cx,cy,r){
  if(key===detailKey)return;
  detailKey=key;clearTimeout(detailTimer);if(detailJob)detailJob.abort();
  if(!plan){activeAtlas=null;canvas.removeAttribute('data-resolution');return}
- detailTimer=setTimeout(()=>loadDetail(plan),100)
+ detailTimer=setTimeout(()=>{prepareParents(plan);loadDetail(plan)},85)
 }
 async function loadDetail(plan,attempt=0){
  const ctrl=detailJob=new AbortController(),{signal}=ctrl,{n,x,y,cols,rows,level}=plan;
@@ -196,7 +228,7 @@ async function loadDetail(plan,attempt=0){
  let bitmap=tileCache.get(id);
  if(!bitmap){const res=await fetch('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+id,{signal});if(!res.ok)continue;
  bitmap=await createImageBitmap(await res.blob());if(signal.aborted){bitmap.close();return}
- tileCache.set(id,bitmap);if(tileCache.size>190){const first=tileCache.keys().next().value;tileCache.get(first).close();tileCache.delete(first)}
+ tileCache.set(id,bitmap);if(tileCache.size>135){const first=tileCache.keys().next().value;tileCache.get(first).close();tileCache.delete(first)}
  }
  c.drawImage(bitmap,i*256,j*256,256,256);count++
  }catch(e){if(signal.aborted)return}
@@ -210,7 +242,7 @@ async function loadDetail(plan,attempt=0){
  }else detailKey='';
  return
  }
- let fade=!activeAtlas;plan.sheet=sheet;activeAtlas=plan;
+ let fade=!activeAtlas;plan.sheet=sheet;activeAtlas=plan;keepLayer(plan);
  if(gpu)gpu.detail(sheet);else plan.data=c.getImageData(0,0,sheet.width,sheet.height).data;
  canvas.dataset.resolution='L'+level+' · '+count+'/'+(cols*rows);
  detailFade=fade?performance.now():0;draw(true);
@@ -370,7 +402,7 @@ $('#near').onclick=()=>{
  stopWheel();cancelAnimationFrame(flight);
  let dest=lastTarget;
  if(!dest){let best=Infinity;for(const p of pins){if(p.el.hidden)continue;const dist=Math.acos(clamp(Math.sin(p.lat)*Math.sin(lat)+Math.cos(p.lat)*Math.cos(lat)*Math.cos(p.lon-lon),-1,1));if(dist<best){dest=[p.lon,p.lat];best=dist}}}
- if(!dest)dest=[lon,lat];
+ if(!dest)dest=[lon,lat];prepareParents({level:19,bounds:[.5+dest[0]/(2*Math.PI),mercY(dest[1]),.5+dest[0]/(2*Math.PI),mercY(dest[1])]});
  const u=center()[2],goal=34000000/u,a=lon,b=lat,delta=Math.atan2(Math.sin(dest[0]-a),Math.cos(dest[0]-a)),initial=zoom,start=performance.now();
  function tick(time){const t=matchMedia('(prefers-reduced-motion: reduce)').matches?1:clamp((time-start)/1550,0,1),ease=1-Math.pow(1-t,9);lon=a+delta*ease;lat=b+(dest[1]-b)*ease;zoom=initial*Math.pow(goal/initial,t*t*(3-2*t));layout();if(t<1)flight=requestAnimationFrame(tick)}
  flight=requestAnimationFrame(tick)
