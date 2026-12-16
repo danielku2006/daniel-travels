@@ -12,10 +12,16 @@
 #areas{display:flex;align-items:center;gap:16px;font-size:13px;margin-top:16px;pointer-events:auto;color:#ccd7e5;width:max-content;text-shadow:0 1px 6px black}#areas button{padding:10px 0;color:#fff;border-bottom:1px solid #ffffff68}
 #world canvas{position:absolute;border-radius:0;animation:none}#world .pin{animation:none;z-index:4}#world{z-index:1}aside{text-shadow:0 1px 9px black}.tools,footer{z-index:5}
 .pin.local:before{width:6px;height:6px}.pin.local span{font:500 13px system-ui;letter-spacing:1px;line-height:16px;background:#060e1ccc;padding:4px 6px}.pin.local{width:14px;height:16px}.pin.left{transform:translate(-50%,-50%)}.pin.left:before{transform:none}
-main.closeup aside h1,main.closeup aside .legend{display:none}main.closeup aside{position:fixed;left:16px;top:14px;width:max-content;display:flex;align-items:center;gap:12px;background:#050b16bb;padding:6px 12px;border-radius:6px}main.closeup #areas{margin:0}main.closeup #list{width:auto;gap:8px;padding:8px;background:none;color:white}
-@media(max-width:760px){main.closeup #areas{font-size:12px;gap:10px}main.closeup aside{left:5px;top:5px;padding:3px}main.closeup{height:100svh}main #world{position:absolute;left:50%;top:34svh;transform:translate(-50%,-50%)}main:not(.closeup) aside{position:absolute;top:66%;left:7%}main{min-height:max(100svh,690px)}main.closeup{min-height:100svh}}
+aside{transition:transform .56s cubic-bezier(.22,.74,.21,1),opacity .38s ease;will-change:transform,opacity}
+main.closeup aside{transform:translate3d(calc(-100% - 10vw),0,0);opacity:0;pointer-events:none}
+main.closeup aside *{pointer-events:none!important}
+#compact{position:fixed;top:max(14px,env(safe-area-inset-top));left:16px;display:flex;align-items:center;gap:20px;padding:3px 16px;z-index:6;background:#050b16bf;border-radius:6px;opacity:0;transform:translateY(-18px);visibility:hidden;transition:transform .32s ease,opacity .22s,visibility 0s .32s}
+#compact button{padding:10px 0;font-size:13px;color:#fff}
+main.closeup #compact{visibility:visible;opacity:1;transform:none;transition:transform .4s .19s,opacity .35s .19s,visibility 0s}
+@media(max-width:760px){main #world{position:absolute;left:50%;top:34svh;transform:translate(-50%,-50%)}main aside{position:absolute;top:66%;left:7%}main{min-height:max(100svh,690px)}#compact{left:8px;gap:14px}main.closeup{min-height:100svh}}
+@media(prefers-reduced-motion:reduce){aside,#compact,main.closeup #compact{transition:none}}
 </style></head>
-<body><main><aside><h1>Daniel <span>Travels</span></h1><button id="list">全部行程 <b>↗</b></button><div class="legend"><span>去過</span><span>即將出發</span></div><div id="areas">區域地圖</div></aside>
+<body><main><aside><h1>Daniel <span>Travels</span></h1><button id="list">全部行程 <b>↗</b></button><div class="legend"><span>去過</span><span>即將出發</span></div><div id="areas">區域地圖</div></aside><nav id="compact" aria-label="近距離行程選單"><button id="allTrips">全部行程 ↗</button></nav>
 <div id="world"><canvas aria-label="地球，可拖曳、縮放或使用方向鍵旋轉" tabindex="0"></canvas><div id="status">載入地球影像…</div></div>
 <div class="tools"><button aria-label="縮小" id="minus">−</button><button aria-label="放大" id="plus">+</button><button aria-label="回到東亞" id="reset">⟲</button></div>
 <footer><a href="https://github.com/vasturiano/three-globe/tree/master/example/img">three-globe</a> · <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer">Esri · Vantor · Earthstar Geographics · GIS User Community</a></footer></main>
@@ -49,7 +55,7 @@ void main(){
  float t=smoothstep(-.14,.16,illum);
  vec2 uv=vec2(.5+(atan(n.x,view.z*n.z-view.y*n.y)+view.x)*.159154943,.5-asin(clamp(view.z*n.y+view.y*n.z,-1.,1.))*.318309886);
  vec3 land=texture2D(daylight,uv).rgb;
- vec3 city=texture2D(lights,uv).rgb;
+ vec3 city=texture2D(lights,uv).rgb;city*=1.-.48*smoothstep(1400.,5500.,radius);
  vec3 blue=vec3(.22,.55,1.);
  if(r>1.){gl_FragColor=vec4(0.0);return;}
  vec3 c=mix(city*.86+vec3(.004,.014,.032),land*(.44+.69*sqrt(max(illum,0.))),t);
@@ -78,8 +84,8 @@ const det=g.createTexture();g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_
 for(const param of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,param,g.CLAMP_TO_EDGE);
 g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
 g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,null);
-return {detail(img){g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,det);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,img)},upload(i,image){g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,textures[i]);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,image);g.uniform1i(u(i?'lights':'daylight'),i)},
-render(w,h,cx,cy,r,x,y,z){if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}g.viewport(0,0,w,h);g.uniform2f(u('halfSize'),w/2,h/2);g.uniform2f(u('origin'),cx-w/2,h/2-cy);g.uniform3f(u('view'),lon,Math.sin(lat),Math.cos(lat));g.uniform3f(u('solarDir'),x,y,z);g.uniform1f(u('radius'),r);const m=activeAtlas;g.uniform4f(u('bounds'),m?.x||0,m?.y||0,m?.cols||1,m?.rows||1);g.uniform2f(u('lod'),m?.n||1,blendDetail(r));g.drawArrays(g.TRIANGLES,0,3)}}
+return {detail(img){g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,det);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,img.width,img.height,0,g.RGBA,g.UNSIGNED_BYTE,img.getContext("2d").getImageData(0,0,img.width,img.height).data)},upload(i,image){g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,textures[i]);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,image);g.uniform1i(u(i?'lights':'daylight'),i)},
+render(w,h,cx,cy,r,x,y,z){if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}g.viewport(0,0,w,h);g.uniform2f(u('halfSize'),w/2,h/2);g.uniform2f(u('origin'),cx-w/2,h/2-cy);g.uniform3f(u('view'),lon,Math.sin(lat),Math.cos(lat));g.uniform3f(u('solarDir'),x,y,z);g.uniform1f(u('radius'),r);const m=activeAtlas;g.uniform4f(u('bounds'),m?.x||0,m?.y||0,m?.cols||1,m?.rows||1);const levelWeight=blendDetail(r);g.uniform2f(u('lod'),m?.n||1,levelWeight);if(m)canvas.setAttribute('aria-description','高解析區域影像 L'+m.level+' · '+Math.round(100*levelWeight)+'%');g.drawArrays(g.TRIANGLES,0,3)}}
 }
 const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false}),gpu=gl&&renderer(gl),ctx=gpu?null:canvas.getContext('2d');
 const sky=document.createElement('canvas');sky.id='space';sky.setAttribute('aria-hidden','true');document.body.prepend(sky);
@@ -170,7 +176,7 @@ async function loadDetail(plan){
 }
 function blendDetail(r){
  if(!activeAtlas)return 0;
- const amount=detailFade?Math.min(1,(performance.now()-detailFade)/340):1;
+ const amount=detailFade?Math.min(1,.3+(performance.now()-detailFade)/245):1;
  if(amount<1)draw(true);
  return amount*clamp((r-1650)/2300,0,1)
 }
@@ -246,8 +252,8 @@ function focusArea(t){stopWheel();
  flight=requestAnimationFrame(fly)
 }
 let flight=0;
-for(const t of trips){let b=document.createElement('button');b.textContent=t.city==='Tokyo'?'東京':'釜山';b.onclick=()=>focusArea(t);$('#areas').append(b)}
-function layout(){$('main').classList.toggle('closeup',zoom>2.1);draw()}
+for(const t of trips){let b=document.createElement('button');b.textContent=t.city==='Tokyo'?'東京':'釜山';b.onclick=()=>focusArea(t);$('#areas').append(b);const other=b.cloneNode(true);other.onclick=b.onclick;$('#compact').append(other)}
+$('#allTrips').onclick=()=>choose(trips,'全部行程');function layout(){const m=$('main'),close=zoom>(m.classList.contains('closeup')?1.85:2.1);m.classList.toggle('closeup',close);$('aside').inert=close;draw()}
 function center(){let b=world.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width*.465]}
 function magnify(f,clientX,clientY,pin){
  cancelAnimationFrame(flight);
