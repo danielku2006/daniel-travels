@@ -59,13 +59,45 @@ return {upload(i,image){g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D
 render(size,scale,x,y,z){if(canvas.width!==size)canvas.width=canvas.height=size;g.viewport(0,0,size,size);g.uniform3f(u('view'),lon,Math.sin(lat),Math.cos(lat));g.uniform3f(u('solarDir'),x,y,z);g.uniform1f(u('radius'),scale*2);g.drawArrays(g.TRIANGLES,0,3)}}
 }
 const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false}),gpu=gl&&renderer(gl),ctx=gpu?null:canvas.getContext('2d');
-const sky=document.createElement('canvas');sky.id='space';document.body.prepend(sky);
-function stars(){const c=sky.getContext('2d'),w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2);sky.width=w*d;sky.height=h*d;c.scale(d,d);let seed=734;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-for(let i=0;i<w*h/1420;i++){let x=rand()*w,y=rand()*h,b=rand()**5;c.fillStyle=rand()<.8?'#c1d9ff':'#ffe8ca';c.globalAlpha=.18+.72*b;c.beginPath();c.arc(x,y,.28+.78*b,0,7);c.fill();if(b>.93){let halo=c.createRadialGradient(x,y,0,x,y,6);halo.addColorStop(0,'#87baff68');halo.addColorStop(1,'#5285ff00');c.fillStyle=halo;c.fillRect(x-6,y-6,12,12)}}}
+const sky=document.createElement('canvas');sky.id='space';sky.setAttribute('aria-hidden','true');document.body.prepend(sky);
+const starCtx=sky.getContext('2d'),field=[];
+let seed=734,skyW=0,skyH=0,focal=0,lastYaw=NaN,lastPitch=NaN;
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function stars(){
+ skyW=innerWidth;skyH=innerHeight;
+ const d=Math.min(devicePixelRatio,2);
+ sky.width=Math.round(skyW*d);sky.height=Math.round(skyH*d);starCtx.setTransform(d,0,0,d,0,0);
+ focal=.58*Math.max(skyW,skyH);
+ const count=Math.min(65000,Math.ceil(4*Math.PI*focal*focal/1750));
+ field.length=0;seed=734;
+ for(let i=0;i<count;i++){
+  const angle=rand()*Math.PI*2,y=rand()*2-1,r=Math.sqrt(1-y*y),b=rand()**5;
+  field.push([Math.sin(angle)*r,y,Math.cos(angle)*r,b,rand()<.8?'#c1d9ff':'#ffe8ca']);
+ }
+ lastYaw=NaN;paintSky()
+}
+function paintSky(){
+ const ratio=.24*world.clientWidth/focal;
+ const yaw=(lon-128*rad)*ratio,pitch=(lat-30*rad)*ratio;
+ if(yaw===lastYaw&&pitch===lastPitch)return;
+ lastYaw=yaw;lastPitch=pitch;
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),c=starCtx;
+ c.clearRect(0,0,skyW,skyH);
+ for(let i=0;i<field.length;i++){
+  const s=field[i],z=s[2]*cy+s[0]*sy,depth=z*cp+s[1]*sp;
+  if(depth<=0)continue;
+  const scale=focal/depth,x=skyW*.5+(s[0]*cy-s[2]*sy)*scale,y=skyH*.5-(s[1]*cp-z*sp)*scale;
+  if(x<-6||x>skyW+6||y<-6||y>skyH+6)continue;
+  const b=s[3];c.fillStyle=s[4];c.globalAlpha=.2+.73*b;
+  c.beginPath();c.arc(x,y,.3+.8*b,0,2*Math.PI);c.fill();
+  if(b>.93){c.globalAlpha=.12;c.beginPath();c.arc(x,y,2.7,0,2*Math.PI);c.fill()}
+ }
+}
 stars();window.addEventListener('resize',stars);
 function solar(now){let n=now.getTime()/86400000-10957.5,g=(357.529+.98560028*n)*rad,L=(280.46+.9856474*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,e=23.439*rad;return [Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))-(280.46061837+360.98564736629*n)*rad,Math.asin(Math.sin(e)*Math.sin(L))]}
 function update(){let now=new Date();sun=solar(now);const today=new Date(+now+9*36e5).toISOString().slice(0,10);for(const p of pins)p.el.classList.toggle('future',p.rows.every(t=>t.date>today));draw(true)}
 function project(full){
+paintSky();
 let sin=Math.sin(lat),cos=Math.cos(lat),scale=.465*zoom;
 canvas.style.clipPath="circle("+(scale*100)+"% at 50% 50%)";
 for(let p of pins){let a=Math.cos(p.lat),b=Math.sin(p.lat),d=p.lon-lon,x=.5+scale*a*Math.sin(d),y=.5-scale*(cos*b-sin*a*Math.cos(d));p.el.hidden=!ready||sin*b+cos*a*Math.cos(d)<0||x<.025||x>.975||y<.025||y>.975;p.el.style.left=x*100+'%';p.el.style.top=y*100+'%';p.el.classList.toggle('left',x>.80||p.rows[0].city==='Busan'&&x>.2)}
