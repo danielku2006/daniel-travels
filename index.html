@@ -23,6 +23,39 @@ main.closeup #compact{visibility:visible;opacity:1;transform:none;transition:tra
 main,#world,.pin,.pin span{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #world #roofLayer{position:absolute;pointer-events:none;border-radius:0;z-index:1}
 @media(max-width:760px){main{min-height:100svh;height:100svh}main aside{top:64svh}main aside h1{margin-bottom:12px}main aside .legend{margin-top:10px}#areas{margin-top:6px}footer{max-width:38%;font-size:8px;bottom:15px}.tools{right:3vw;gap:4px}.tools button{width:36px;height:36px}}
+#orbitScene{position:fixed;inset:0;overflow:hidden;pointer-events:none;transition:opacity .65s;contain:strict}
+#orbitScene canvas{position:absolute;height:auto;border-radius:0;opacity:0;pointer-events:none;animation-duration:64s;animation-iteration-count:infinite;animation-timing-function:linear}
+#orbitScene.quiet,#orbitScene.still{opacity:0;transition-duration:.22s}
+#orbitScene.still canvas{animation-play-state:paused}
+#orbitScene .station{width:clamp(74px,5.2vw,132px);animation-name:stationPass;left:26%;top:24%}
+#orbitScene .train{width:clamp(110px,9vw,205px);animation-name:trainPass;left:14%;top:83%}
+#orbitScene .meteor{width:clamp(94px,9vw,210px);animation-name:meteorPass;left:12%;top:6%;animation-delay:11s}
+#orbitScene .two{left:76%;top:80%;animation-delay:48s;transform-origin:center;scale:-1 1}
+#skyMotion{font-size:inherit;letter-spacing:.03em;line-height:1.7}
+#skyMotion:hover{color:#fff}
+@keyframes stationPass{
+ 0%{opacity:0;transform:translate(-2vw,2vh) rotate(-7deg)}
+ 3%{opacity:.88}16%{opacity:.92}30%{opacity:.68}
+ 38%,100%{opacity:0;transform:translate(35vw,-20vh) rotate(7deg)}
+}
+@keyframes trainPass{
+ 0%,41%{opacity:0;transform:translate(-6vw,6vh) rotate(-19deg)}
+ 46%{opacity:.62}60%{opacity:.88}
+ 72%,100%{opacity:0;transform:translate(34vw,-16vh) rotate(-19deg)}
+}
+@keyframes meteorPass{
+ 0%{opacity:0;transform:translate(0,0) rotate(29deg) scaleX(.1)}
+ .35%{opacity:.82;transform:translate(4vw,2.22vw) rotate(29deg) scaleX(.95)}
+ 1.45%,100%{opacity:0;transform:translate(15vw,8.31vw) rotate(29deg) scaleX(.18)}
+}
+@media(max-width:760px){
+ #orbitScene .station{left:5%;top:14%;width:66px}
+ #orbitScene .train{left:34%;top:61%;width:100px;animation-name:mobileTrain}
+ #orbitScene .one{top:2%;left:53%}#orbitScene .two{top:53%;left:65%}
+ @keyframes stationPass{0%{opacity:0;transform:translate(-4vw,0) rotate(-5deg)}3%,24%{opacity:.8}38%,100%{opacity:0;transform:translate(49vw,-13vh) rotate(9deg)}}
+ @keyframes mobileTrain{0%,41%{opacity:0;transform:translate(-30vw,0) rotate(-10deg)}47%,64%{opacity:.76}72%,100%{opacity:0;transform:translate(45vw,-6vh) rotate(-10deg)}}
+}
+@media(prefers-reduced-motion:reduce){#orbitScene{display:none}}
 </style></head>
 <body><main><aside><h1>Daniel <span>Travels</span></h1><button id="list">全部行程 <b>↗</b></button><div class="legend"><span>去過</span><span>即將出發</span></div><div id="areas">區域地圖</div></aside><nav id="compact" aria-label="近距離行程選單"><button id="allTrips">全部行程 ↗</button></nav>
 <div id="world"><canvas aria-label="地球，可拖曳、縮放或使用方向鍵旋轉" tabindex="0"></canvas><div id="status">載入地球影像…</div></div>
@@ -409,4 +442,69 @@ $('#near').onclick=()=>{
 };
 update();setInterval(update,60000);window.onresize=()=>draw();
 loadWorld();
+// Decorative orbital passes. No tracking data or external assets.
+(()=>{
+const field=document.createElement('div');
+field.id='orbitScene';field.setAttribute('aria-hidden','true');sky.after(field);
+function sprite(name,w,h,paint){
+ const el=document.createElement('canvas');el.className=name;el.width=w*3;el.height=h*3;
+ el.style.aspectRatio=w+'/'+h;field.append(el);const c=el.getContext('2d');c.scale(3,3);paint(c)
+}
+function glow(c,x,y,size,color){
+ const g=c.createRadialGradient(x,y,0,x,y,size);g.addColorStop(0,color);g.addColorStop(1,'rgba(150,199,255,0)');c.fillStyle=g;c.fillRect(x-size,y-size,size*2,size*2)
+}
+sprite('station',148,94,c=>{
+ c.translate(74,47);c.rotate(-.34);c.transform(1,.08,-.27,.84,0,0);
+ const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ const metal=c.createLinearGradient(0,-2,0,3);metal.addColorStop(0,'#fff9e4');metal.addColorStop(.38,'#95b1c9');metal.addColorStop(1,'#21354d');
+ rect(-58,-1.6,116,3.2,metal);
+ for(let side of [-1,1]){
+  c.save();c.scale(side,1);
+  for(let i=0;i<2;i++){
+   let x=25+i*21;
+   rect(x+8,-35,1.4,70,'#aebccb');
+   for(let j of [-1,1]){
+    c.save();c.scale(1,j);
+    for(let k=0;k<2;k++){
+     let a=x+k*9.6,grad=c.createLinearGradient(a,5,a+8,35);
+     grad.addColorStop(0,'#826247');grad.addColorStop(.36,'#423d40');grad.addColorStop(1,'#1e344e');
+     rect(a,5,7.9,31,grad);rect(a,5,.65,31,'#e2ba80');rect(a,35.5,7.9,.55,'#b69d7d');
+     for(let n=1;n<10;n++)rect(a,5+3*n,7.9,.35,'#edc887aa')
+    }c.restore()
+   }
+  }
+  for(let j=0;j<3;j++){rect(11+j*4,-20,3.2,16,'#718598');rect(11+j*4,-20,.9,16,'#e6ebed')}
+  rect(12,3,7,12,'#8197a7');rect(12,3,7,1.4,'#f0e6cc');rect(5,6,9,2,'#c7d0d1');c.restore()
+ }
+ for(let y of [-22,-13,-4,5,14]){rect(-3.5,y,7,8,'#9cabb6');rect(-3.5,y,2.2,8,'#fff7d9');rect(2,y,1.5,8,'#3d4c60');rect(-4,y,8,1,'#d1dbda')}
+ rect(-13,-2,26,4,metal);rect(-10,9,20,3,'#b4c4ca');rect(-1,-30,1,9,'#efead8');glow(c,-4,-4,10,'#ffeccdbb');glow(c,42,-6,5,'#fff2c394')
+});
+sprite('train',210,24,c=>{
+ for(let i=0;i<7;i++){
+ const x=13+i*30.5,fade=[.32,.53,.8,.96,.89,.71,.47][i];
+ c.globalAlpha=fade;glow(c,x,12,6,'#bfddff99');c.fillStyle='#eff8ff';c.beginPath();c.arc(x,12,1.25,0,Math.PI*2);c.fill()}
+});
+for(let name of ['meteor one','meteor two'])sprite(name,208,22,c=>{
+ let tail=c.createLinearGradient(0,0,196,0);tail.addColorStop(0,'#779df000');tail.addColorStop(.77,'#afceff55');tail.addColorStop(1,'#fff5dbf2');
+ c.fillStyle=tail;c.beginPath();c.moveTo(0,11);c.lineTo(196,10.1);c.lineTo(196,11.9);c.fill();
+ glow(c,196,11,10,'#cfeaffc9');c.fillStyle='#fff9e8';c.beginPath();c.arc(196,11,1.45,0,Math.PI*2);c.fill()
+});
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let timer,paused=false;
+try{paused=localStorage.getItem('dt-motion')==='off'}catch{}
+const toggle=document.createElement('button');toggle.id='skyMotion';toggle.type='button';
+document.querySelector('footer').append(' · ',toggle);
+function sync(){
+ const off=paused||reduced.matches;
+ toggle.hidden=reduced.matches;toggle.textContent=paused?'開啟星空動畫':'暫停星空動畫';
+ field.hidden=off;field.classList.toggle('still',document.hidden||zoom>1.4||modal.open)
+}
+toggle.onclick=()=>{paused=!paused;try{localStorage.setItem('dt-motion',paused?'off':'on')}catch{}sync()};
+function rest(){clearTimeout(timer);field.classList.add('quiet');timer=setTimeout(()=>{sync();field.classList.remove('quiet')},1050)}
+for(const type of ['pointerdown','wheel','touchstart','keydown'])document.querySelector('main').addEventListener(type,rest,{passive:true,capture:true});
+document.addEventListener('pointerup',rest,{passive:true});document.addEventListener('touchend',rest,{passive:true});
+document.addEventListener('visibilitychange',sync);reduced.addEventListener('change',sync);modal.addEventListener('close',sync);
+new MutationObserver(sync).observe(modal,{attributes:true,attributeFilter:['open']});
+sync()
+})();
 </script></body></html>
