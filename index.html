@@ -28,8 +28,8 @@ main,#world,.pin,.pin span{touch-action:none;-webkit-user-select:none;user-selec
 #orbitScene.quiet,#orbitScene.still{opacity:0;transition-duration:.22s}
 #orbitScene.still canvas{animation-play-state:paused}
 #orbitScene .train{width:clamp(110px,9vw,205px);animation-name:trainPass;left:14%;top:83%}
-#orbitScene .meteor{width:clamp(94px,9vw,210px);animation-name:meteorPass;left:12%;top:6%;animation-delay:11s}
-#orbitScene .two{left:76%;top:80%;animation-delay:48s;transform-origin:center;scale:-1 1}
+#orbitScene .meteor{width:clamp(94px,9vw,210px);animation-name:meteorPass;animation-duration:10s;left:9%;top:5%;animation-delay:.6s}
+#orbitScene .two{left:86%;top:3%;animation-delay:3.1s;transform-origin:center;scale:-1 1}
 #skyMotion{font-size:inherit;letter-spacing:.03em;line-height:1.7}
 #skyMotion:hover{color:#fff}
 
@@ -38,14 +38,17 @@ main,#world,.pin,.pin span{touch-action:none;-webkit-user-select:none;user-selec
  46%{opacity:.62}60%{opacity:.88}
  72%,100%{opacity:0;transform:translate(34vw,-16vh) rotate(-19deg)}
 }
+#orbitScene .three{left:21%;top:73%;animation-delay:5.6s}
+#orbitScene .four{left:36%;top:8%;animation-delay:8.1s;scale:-1 1}
 @keyframes meteorPass{
  0%{opacity:0;transform:translate(0,0) rotate(29deg) scaleX(.1)}
- .35%{opacity:.82;transform:translate(4vw,2.22vw) rotate(29deg) scaleX(.95)}
- 1.45%,100%{opacity:0;transform:translate(15vw,8.31vw) rotate(29deg) scaleX(.18)}
+ 2.24%{opacity:.82;transform:translate(4vw,2.22vw) rotate(29deg) scaleX(.95)}
+ 9.28%,100%{opacity:0;transform:translate(15vw,8.31vw) rotate(29deg) scaleX(.18)}
 }
 @media(max-width:760px){
  #orbitScene .train{left:34%;top:61%;width:100px;animation-name:mobileTrain}
- #orbitScene .one{top:2%;left:53%}#orbitScene .two{top:53%;left:65%}
+ #orbitScene .one{top:2%;left:6%}#orbitScene .two{top:4%;left:73%}
+ #orbitScene .three{top:57%;left:4%}#orbitScene .four{top:57%;left:69%}
  
  @keyframes mobileTrain{0%,41%{opacity:0;transform:translate(-30vw,0) rotate(-10deg)}47%,64%{opacity:.76}72%,100%{opacity:0;transform:translate(45vw,-6vh) rotate(-10deg)}}
 }
@@ -452,7 +455,7 @@ sprite('train',210,24,c=>{
  const x=13+i*30.5,fade=[.32,.53,.8,.96,.89,.71,.47][i];
  c.globalAlpha=fade;glow(c,x,12,6,'#bfddff99');c.fillStyle='#eff8ff';c.beginPath();c.arc(x,12,1.25,0,Math.PI*2);c.fill()}
 });
-for(let name of ['meteor one','meteor two'])sprite(name,208,22,c=>{
+for(let name of ['meteor one','meteor two','meteor three','meteor four'])sprite(name,208,22,c=>{
  let tail=c.createLinearGradient(0,0,196,0);tail.addColorStop(0,'#779df000');tail.addColorStop(.77,'#afceff55');tail.addColorStop(1,'#fff5dbf2');
  c.fillStyle=tail;c.beginPath();c.moveTo(0,11);c.lineTo(196,10.1);c.lineTo(196,11.9);c.fill();
  glow(c,196,11,10,'#cfeaffc9');c.fillStyle='#fff9e8';c.beginPath();c.arc(196,11,1.45,0,Math.PI*2);c.fill()
