@@ -10,12 +10,18 @@ header{padding:24px 12px}header h1{font-size:38px}header button,header a{backgro
 @media(max-width:360px){.boarding h2{font-size:4.9vw;letter-spacing:0}}
 </style><style>nav{z-index:15}.days{top:44px;z-index:4}.boarding .air{font-size:13px;float:right}.boarding .route{margin:8px 0 0}.stay-info{display:flex;flex-wrap:wrap;gap:14px 32px;padding:12px 0;border-block:1px solid #eadfcd}.stay-info b{display:block;font-size:18px}.stay-info span{font-size:13px}.overview h2{margin:20px 0 10px}.overview .boarding h2{margin:8px 0 12px}.overview .muted{line-height:1.7}.overview .card{margin-bottom:22px}.quick{display:flex;gap:8px;margin:18px 0 0}.quick button{flex:1;border:1px solid #d6c8ad;background:#fffdf7;color:#142942;padding:12px 4px;border-radius:10px;font-size:13px}.quick b{display:block;font:18px Georgia;margin-bottom:5px}.stay-info+div{margin:12px 0 0}</style><style>
 .link{margin-right:4px}.boarding .air{font-size:12px}.todo input{flex:none}summary{cursor:pointer;font-weight:600}details{padding:12px 0;border-top:1px solid #eadfcd}details:first-child{border:0}.forecast-row{line-height:1.9;font-size:14px}.route{overflow-wrap:anywhere}#planning{padding-bottom:30px}.days{top:46px}.tag.booked{background:#e4ede5;color:#24553e}#events h2{font:600 clamp(17px,4.5vw,22px) system-ui;margin-top:8px}
+</style><style>
+.journal{cursor:default;background:#142942;margin:0 0 15px}.journal svg{height:clamp(160px,31vw,252px)}.journal .covertext{padding:42px 16px 14px;background:linear-gradient(transparent,#071629f5);text-align:left}.journal strong{font-size:clamp(17px,4vw,23px);line-height:1.55}
+.quick button{padding:0;min-width:0;border:0;background:none}.quick .journal{margin:0;cursor:pointer}.quick svg{height:134px;transition:transform .5s}.quick button:hover svg{transform:scale(1.05)}.quick .covertext{padding:38px 10px 12px}.quick small{letter-spacing:1px}.quick strong{font-size:14px}
+#passJump{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#f3e9d3;border:0;border-left:4px solid #c9a35b;color:#142942;border-radius:8px;font-size:13px;padding:13px;width:100%;margin:12px 0}#passJump span,.jump{color:#87522a;font-weight:600}
+#passBlock{scroll-margin-top:62px}#events article{scroll-margin-top:150px}.note{margin-top:14px;padding:12px 0 0}.note summary{line-height:1.6;color:#87522a}.note p{line-height:1.88;margin:12px 0}.phrase{border-left:2px solid #b59655;background:#f8f1e2;padding:10px 13px;font-size:14px;line-height:1.9}.jump{background:none;border:none;font-size:13px;padding:14px 0 0}.entries .note summary{font-size:18px;color:#142942}
+@media(max-width:680px){.quick{display:grid;grid-template-columns:1fr}.quick svg{height:96px}.quick .covertext{padding:25px 14px 10px;background:linear-gradient(90deg,#071629dd,transparent)}.quick strong{font-size:16px}.quick .journal{border-radius:10px}.quick small{letter-spacing:2px}nav button{padding-inline:3px}}
 </style></head><body>
 <section id="opening"><a class="home" href="../">← 旅行首頁</a><canvas id="fireworks" aria-hidden="true"></canvas><h1>BUSAN<br><em>New Year</em></h1><p>釜山新年之旅 ｜ 2027.01.01 – 03</p><button id="start" class="start">在釜山迎接新年 →</button></section>
 <main hidden><header><a href="../">← 旅行首頁</a><button id="replay">重看煙火</button><h1>Busan <em>New Year</em></h1><div class="gold">2027.01.01 – 03</div></header>
-<nav aria-label="釜山行程"><button class="on" aria-pressed="true">旅行總覽</button><button aria-pressed="false">每日行程</button><button aria-pressed="false">航班與住宿</button></nav>
+<nav aria-label="釜山行程"><button class="on" aria-pressed="true">旅行總覽</button><button aria-pressed="false">每日行程</button><button aria-pressed="false">航班與住宿</button><button aria-pressed="false">行程攻略</button></nav>
 <div id="body"><div class="overview">
-<div class="quick"><button><b>01.01</b>海雲台・韓牛</button><button><b>01.02</b>機張・廣安里</button><button><b>01.03</b>列車・青沙浦</button></div>
+<div class="quick"><button><b>01.01</b>海雲台・韓牛</button><button><b>01.02</b>機張・廣安里</button><button><b>01.03</b>列車・青沙浦</button></div><button id="passJump">待購　·　Visit Busan Pass 24H <span>比較與購買 →</span></button>
 <h2>航班資訊</h2>
 <div class="ticket boarding"><span class="air">Eastar Jet 易斯達航空</span><small>ZE984 · 01/01</small><h2>02:50 TPE → 06:05 PUS</h2>台北桃園 T1 → 釜山金海<div class="route">去程 · <span class="num">12/31</span> 晚間前往機場</div></div>
 <div class="ticket boarding"><span class="air">台灣虎航</span><small>IT607 · 01/03</small><h2>20:50 PUS → 22:30 TPE</h2>釜山金海 → 台北桃園 T1<div class="route">回程 · 已加購託運行李 <span class="num">15 kg</span>（1 件）</div></div>
@@ -25,8 +31,8 @@ header{padding:24px 12px}header h1{font-size:38px}header button,header a{backgro
 <h2>海雲台天氣</h2><article class="card"><div id="forecast" aria-live="polite">出發前請查看海雲台氣溫、降雨和海風。</div>
 <div class="route">12/29 複查三天預報，12/31 再看降雨、風勢與能見度。出發當天確認滑車及無人機是否受天氣影響。</div>
 <a class="link" target="_blank" rel="noopener" href="https://www.google.com/search?q=Haeundae+Busan+weather">釜山天氣 ↗</a> <a class="link" target="_blank" rel="noopener" href="https://open-meteo.com/">Open-Meteo ↗</a></article>
-<h2>Visit Busan Pass</h2>
-<div class="ticket"><div class="top"><b>24H · ₩55,000／人</b><span class="tag">考慮中 · 尚未購買</span></div>
+<h2 id="passBlock">Visit Busan Pass</h2>
+<div class="ticket"><div class="top"><b>24H · ₩55,000／人</b><span class="tag">待購 · 尚未購買</span></div>
 <p>1/1　11:30　Spa Land 首次兌票<br>1/1　16:00　BUSAN X the SKY<br>1/2　10:30　Skyline Luge 換票<br>1/2　11:30　通行證到期</p>
 <div class="route">以上為暫定方案。若依計畫啟用，最晚 1/2 11:29 完成換票。首次兌票時間有變，到期時間隨之調整。</div>
 <a class="link" target="_blank" rel="noopener" href="https://www.visitbusanpass.com/pass/">通行證購買 ↗</a> <a class="link" target="_blank" rel="noopener" href="https://www.visitbusanpass.com/visitBusanPass/use">使用規則 ↗</a></div>
@@ -49,7 +55,7 @@ header{padding:24px 12px}header h1{font-size:38px}header button,header a{backgro
 <div id="checks"></div>
 <details class="card"><summary>加入行事曆提醒</summary><p class="muted">下載後匯入行事曆。提醒不會代為購票或訂位。</p><a class="link" id="calendar" download="Busan-2027.ics">下載提醒 .ics ↓</a></details>
 <a class="link" target="_blank" rel="noopener" href="https://www.bluelinepark.com/eng/booking.do">藍線公園官網 ↗</a> <a class="link" target="_blank" rel="noopener" href="https://www.gwangallimdrone.co.kr/en/notice">表演公告 ↗</a> <a class="link" target="_blank" rel="noopener" href="https://www.visitbusan.net/schedule/view.do?boardId=BBS_0000009&amp;dataSid=6503">燈光節公告 ↗</a>
-</section></div><section id="daily" hidden><div class="days" aria-label="選擇日期"><button>Day 1<br>1/1 五</button><button>Day 2<br>1/2 六</button><button>Day 3<br>1/3 日</button></div><section id="events" aria-live="polite"></section></section></div></main>
+</section></div><section id="guide" hidden><div class="days" aria-label="攻略日期"><button>Day 1<br>海雲台</button><button>Day 2<br>機張・廣安里</button><button>Day 3<br>青沙浦</button></div><div class="entries"></div></section><section id="daily" hidden><div class="days" aria-label="選擇日期"><button>Day 1<br>1/1 五</button><button>Day 2<br>1/2 六</button><button>Day 3<br>1/3 日</button></div><section id="events" aria-live="polite"></section></section></div></main>
 <script>
 const titles=['海雲台・汗蒸幕・韓牛','機張滑車・Outlet・廣安里','天空膠囊列車・青沙浦'];
 const days=[[["flight","06:05","抵達釜山金海機場","Eastar Jet 易斯達航空 ZE984 · 桃園 T1 02:50 起飛。入境後領取行李。","김해국제공항 국제선","當地時間"],
@@ -61,13 +67,13 @@ const days=[[["flight","06:05","抵達釜山金海機場","Eastar Jet 易斯達�
 ["sand","09:30","海雲台海灘散步","沿海散步，早餐若排隊可縮短停留。","해운대해수욕장"],
 ["coffee","10:00","海景咖啡廳","沿海灘現場選店。","해운대해수욕장","彈性"],
 ["centum","11:00","前往 Centum City","預留 30 分鐘移動，先核對 Spa Land 元旦營業情況。","스파랜드 센텀시티"],
-["spa","11:30","Spa Land 汗蒸幕","為配合 24H 券暫排此時。若購券，到櫃檯兌票時才啟用。元旦營業時間待確認。","스파랜드 센텀시티","暫定 · Pass 未購",["入場資訊","https://www.shinsegae.com/store/entertainment/centum-spaland.do?storeCd=SC00008"],["單買門票","https://www.klook.com/zh-TW/activity/33180-spa-land-centum-city-ticket-busan/"],
+["spa","11:30","Spa Land 汗蒸幕","為配合 24H 券暫排此時。若購券，到櫃檯兌票時才啟用。元旦營業時間待確認。","스파랜드 센텀시티","暫定 · Pass 待購",["入場資訊","https://www.shinsegae.com/store/entertainment/centum-spaland.do?storeCd=SC00008"],["單買門票","https://www.klook.com/zh-TW/activity/33180-spa-land-centum-city-ticket-busan/"],
 ["通行證購買","https://www.visitbusanpass.com/pass/"]],
 ["mall","13:30","新世界百貨・午餐","元旦開館情況待確認。若休館，改在附近用餐。","신세계백화점 센텀시티점","彈性"],
 ["in","15:00","L7 飯店 Check-in","Superior Queen Town View · 住兩晚。","L7 해운대 바이 롯데"],
-["sky","16:00","BUSAN X the SKY・日落","先看能見度。若購 Pass，到售票處兌票，否則單買入場券。","부산 엑스 더 스카이","預計 · 未購票",["觀景台官網","https://www.busanxthesky.com/"],["單買門票","https://www.klook.com/zh-TW/activity/81280-busan-haeundae-lct-x-the-sky-admission-ticket/"],
+["sky","16:00","BUSAN X the SKY・日落","先看能見度。若購 Pass，到售票處兌票，否則單買入場券。","부산 엑스 더 스카이","預計 · Pass 待購",["觀景台官網","https://www.busanxthesky.com/"],["單買門票","https://www.klook.com/zh-TW/activity/81280-busan-haeundae-lct-x-the-sky-admission-ticket/"],
 ["通行證購買","https://www.visitbusanpass.com/pass/"]],
-["beef","18:00","海雲台母牛排骨","해운대 암소갈비집 · 해운대해변로 333<br>優先點生牛排骨（생갈비）。估算 NT$1,500～2,000／人。<br>不接受座位預訂。離開觀景台前查看 Catchtable，若未開放遠端候位，改到店內機台取號。","해운대암소갈비집","必吃晚餐 · 需候位",["Catchtable 候位","https://app.catchtable.co.kr/ct/shop/hgh"],
+["beef","18:00","海雲台母牛排骨","해운대 암소갈비집 · 해운대해변로 333<br>優先點生牛排骨（생갈비）。估算 NT$1,500～2,000／人。<br>不接受座位預訂。離開觀景台前查看 Catchtable，若未開放遠端候位，改到店內機台取號。","해운대암소갈비집","必吃晚餐 · 不可訂位，僅候位",["Catchtable 候位","https://app.catchtable.co.kr/ct/shop/hgh"],
 ["餐廳官網","https://www.haeundaegalbi.com/"],
 ["致電","tel:+82517460033"]],
 ["lights","19:30","海雲台燈光節・龜南路逛街","官方公告展期至 1/10，通常 18:00～23:00 點燈。元旦當晚依現場公告。","해운대 구남로","預計",["燈光節公告","https://www.visitbusan.net/schedule/view.do?boardId=BBS_0000009&dataSid=6503"]],
@@ -75,7 +81,7 @@ const days=[[["flight","06:05","抵達釜山金海機場","Eastar Jet 易斯達�
 ["snack","宵夜","尚國家辣炒年糕","有胃口再去，先看當天收店時間。","해운대 상국이네","選吃"]],
 [["break2","09:00","早餐","海雲台附近現場決定。",null,"彈性"],
 ["go2","10:00","從 L7 出發前往機張","若使用通行證，請留足排隊和換票時間。","스카이라인루지 부산"],
-["luge","10:30","Skyline Luge 滑車","若使用 24H 券，先到售票處換滑車 2 次券。若前一天 11:30 啟用，今天須在 11:30 前完成兌票，排隊不保留資格。","스카이라인루지 부산","預計 · Pass 未購",["通票權益","https://www.visitbusanpass.com/attractions/_detail?id=GO0000000268"],
+["luge","10:30","Skyline Luge 滑車","若使用 24H 券，先到售票處換滑車 2 次券。若前一天 11:30 啟用，今天須在 11:30 前完成兌票，排隊不保留資格。","스카이라인루지 부산","預計 · Pass 待購",["通票權益","https://www.visitbusanpass.com/attractions/_detail?id=GO0000000268"],
 ["滑車購票","https://busan.skylineluge.kr/pricing-packages/"]],
 ["lunch2","12:30","午餐","在機張一帶現場決定。",null,"彈性"],
 ["outlet","13:30","樂天東釜山 Premium Outlets","預留約兩小時逛街。","롯데프리미엄아울렛 동부산점"],
@@ -103,7 +109,7 @@ const days=[[["flight","06:05","抵達釜山金海機場","Eastar Jet 易斯達�
 ["arrive","18:00","抵達金海機場","國際線報到、託運行李 15 kg（1 件）。","김해국제공항 국제선","預計"],
 ["return","20:50","釜山 → 桃園","台灣虎航 IT607 · 釜山金海機場起飛。","김해국제공항 국제선","韓國時間"],
 ["home","22:30","抵達桃園機場","桃園第一航廈 · 領取託運行李。","桃園國際機場第一航廈","台灣時間"]]];
-const buttons=[...document.querySelectorAll('.days button')],events=document.querySelector('#events'),cover=document.querySelector('#opening'),main=document.querySelector('main'),done=new Set();
+const buttons=[...document.querySelectorAll('#daily .days button')],events=document.querySelector('#events'),cover=document.querySelector('#opening'),main=document.querySelector('main'),done=new Set();
 try{JSON.parse(localStorage.getItem('busan2027')||'[]').forEach(k=>done.add(k))}catch{}
 function link([label,url]){
  return '<a class="link" rel="noopener" target="_blank" href="'+url.replaceAll('&','&amp;')+'">'+label+' ↗</a>';
@@ -112,17 +118,74 @@ function actions(place,links){
  if(place)links.unshift(['Google Maps 導航','https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(place)],['NAVER 地圖','https://map.naver.com/p/search/'+encodeURIComponent(place)]);
  return links.map(link).join(' ');
 }
+function scene(i,id){
+ const [a,b,c]=[['#354871','#f7ab77','#28637c'],['#081a38','#605481','#122f54'],['#4c93a7','#fbe2b6','#247a89']][i];
+ const repeat=(n,f)=>Array.from({length:n},(_,j)=>f(j)).join('');
+ const city=repeat(39,j=>{let h=14+(j*43%34)+(i===0&&j>22&&j<30?72:0);return '<g transform="translate('+j*21+' '+(160-h)+')"><rect width="19" height="'+h+'" fill="#162c48"/>'+repeat(Math.floor(h/9),k=>'<path d="M'+(k%3*4+3)+' '+(5+k*9)+'h5" stroke="#ffdb94" opacity=".65" stroke-width="2"/>')+'</g>'});
+ const bridge='<g stroke="#f8dba5" fill="none"><path d="M25 139H796M345 154V43h7v111M636 155V43h7v112" stroke-width="3"/><path d="M60 138Q220 131 348 45 Q492 198 640 45 Q706 119 796 138" stroke-width="2"/>'+repeat(23,j=>'<path d="M'+(358+j*12)+' '+(123-67*Math.pow((j-11)/11,2))+'V138" opacity=".67"/>')+'</g>';
+ const car=(x,y,color)=>'<g transform="translate('+x+' '+y+')"><rect width="78" height="50" rx="14" fill="'+color+'"/><rect x="6" y="8" width="66" height="26" rx="6" fill="#183951"/><path d="M23 8v26M52 8v26" stroke="'+color+'" stroke-width="4"/><path d="M14 40h50" stroke="#f9dfac" stroke-width="2"/></g>';
+ return '<svg aria-hidden="true" viewBox="0 0 800 260" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs><rect width="800" height="162" fill="url(#'+id+')"/><circle cx="'+[460,551,625][i]+'" cy="'+[97,50,64][i]+'" r="'+[39,17,32][i]+'" fill="#ffedbc"/><path d="M0 130L125 76 255 123 320 106 431 146 571 120 640 135 760 82 800 96V170H0" fill="#274563" opacity=".64"/><path fill="'+c+'" d="M0 157H800V260H0z"/>'+repeat(95,j=>'<path d="M'+(j*167%800)+' '+(159+j*29%101)+'h'+(4+j*7%48)+'" stroke="#ffe3b0" opacity=".32"/>')+
+ [city+'<path fill="#edbc88" d="M800 163 Q440 183 300 260H800Z"/><path d="M790 163Q430 182 280 260" stroke="#ffefda" stroke-width="6" fill="none"/>',
+ '<g transform="translate(0 72) scale(1 .53)">'+city+'</g>'+bridge,
+ '<g transform="rotate(-5 500 153)"><path stroke="#193e53" stroke-width="14" d="M0 158H820M400 158v140M660 158v140"/>'+car(448,101,'#e46845')+car(558,101,'#ecb540')+'</g><path d="M690 177l12-74h20l12 74Z M696 103v-14h32v14z M692 89l20-15 20 15z" fill="#b64130"/><path d="M654 181l42-16 104 5v20z" fill="#193855"/>'][i]+'</svg>'
+}
+function panorama(i,id){
+ return '<div class="cover journal">'+scene(i,id)+'<div class="covertext"><small>01.0'+(i+1)+'　/　'+['HAEUNDAE','GWANGALLI','CHEONGSAPO'][i]+'</small><strong>'+titles[i]+'</strong></div></div>'
+}
+
+const notes={"soup":["豬肉湯飯，第一口先別攪","一碗湯飯能看見釜山的移民史。關於這道菜的起源有幾種說法，其中一說是韓戰時逃到釜山的人，把豬肉、內臟和飯煮進大鍋，讓更多人分得到一碗熱食。","先喝一口原湯，再夾一片豬頸肉配韭菜。覺得淡就加一點蝦醬，最後才把辣醬拌進半碗湯裡，前後能吃到兩種味道。","항정국밥 하나 주세요.｜請給我一碗豬頸肉湯飯。","https://www.visitbusan.net/index.do?lang_cd=cnb&menuCd=DOM_000000202003001000&uc_seq=494"],
+"sand":["海雲台的名字，藏在海灘西端","從沙灘面向海，右手邊那片覆著樹林的岬角是冬柏島。相傳新羅文人崔致遠遊經此地，在岩石上刻下自己的別號「海雲」，這片海岸也因此得名。","今天只有半小時，沿沙灘往冬柏島方向走一小段就好。回頭看另一端的高樓，下午會從那裡俯瞰腳下這道海灣。","동백섬｜冬柏島","https://www.visitbusan.net/index.do?lang_cd=cnb&menuCd=DOM_000000601001001000&uc_seq=2274"],
+"spa":["兩小時怎麼泡，才不用趕著換衣服？","這裡除了不同溫度的汗蒸房，還有戶外足浴和休息室。元旦早班機抵達，最值得留時間的可能是足浴後那一小段午睡。","建議先留 20 分鐘換衣、沖洗，約 45 分鐘挑兩間汗蒸房，中間補水休息。再用 25 分鐘泡腳或躺著放空，最後半小時梳洗、結帳。","족욕탕｜足浴池　휴게실｜休息室","https://www.visitbusan.net/index.do?menuCd=DOM_000000302008001000&uc_seq=1753"],
+"mall":["百貨午餐，先看出發時間","若元旦有營業，先看餐飲樓層的現場等候時間。早餐已經喝過濃湯，這餐想吃清爽一點可以找拌飯，想暖身則找刀切麵。","先查回 L7 的車程，再決定排不排隊。百貨若休館，就把午餐留到海雲台，下午還要上觀景台。","비빔밥｜拌飯　칼국수｜韓式刀切麵"],
+"sky":["從高空認出早上走過的海岸","先找最靠近腳下的沙灘，沿著圓弧往西看，依次找冬柏島、海洋城高樓和更遠的廣安大橋。明晚就會站在那座橋對岸看夜景。","趁天還亮先拍海岸的輪廓，等路燈亮起，再用同一個角度拍一張。手機靠近玻璃，用深色外套擋住背後的室內反光。","離開前先看母牛排骨候位狀況。","https://www.busanxthesky.com/"],
+"beef":["1964 年開的排骨店，最後一口留給麵","這間老店從 1964 年經營至今，已傳到第三代。生牛排骨每天限量，傍晚抵達時可能已經賣完。","輪到你時先問還有沒有生牛排骨。若售罄，可以改點醃漬排骨。想吃有嚼勁的收尾，烤到最後再請店員加馬鈴薯麵，讓麵條吸飽肉汁。","생갈비 남아 있어요?｜還有生牛排骨嗎？\n감자사리｜加點馬鈴薯麵","https://guide.michelin.com/kr/ko/busan-region/busan_1025838/restaurant/haeundae-rib-barbecue-restaurant"],
+"lights":["龜南路旁，藏著百年海雲台市場","海雲台市場從 1910 年代就開始營業，2008 年整修。從海灘沿龜南路往海雲台站走，看到右手邊「해운대전통시장」入口，就能從燈飾大道拐進賣蔬果、雜貨和熱食的小巷。","晚餐後兩個人分一份就夠。喜歡辣的找粗年糕配魚板，另點一塊炸物沾紅醬。想吃甜的，找剛起鍋、表面裹糖的扭結甜甜圈。打算吃尚國家，就把辣炒年糕留給那一攤。","떡볶이｜辣炒年糕　튀김｜炸物\n꽈배기｜扭結甜甜圈　어묵｜魚板","https://www.visitbusan.net/index.do?lang_cd=cnb&menuCd=DOM_000000601001001000&uc_seq=788","해운대전통시장"],
+"snack":["辣炒年糕的醬，還可以拿來沾什麼？","粗年糕裹著紅醬，咬下去比薄魚板更有彈性。可以把炸物分兩半，一半趁熱吃酥皮，另一半沾年糕醬。","若剛吃完韓牛，先看份量。兩人想試味道就分一份，晚了若收攤也不用另外找店。","떡볶이 1인분 주세요.｜請給我一份辣炒年糕。","https://www.visitbusan.net/index.do?lang_cd=cnb&menuCd=DOM_000000601001001000&uc_seq=788"],
+"luge":["兩趟滑車，第二次換條路","機張的滑車園區共有四條路線，總長約 2.4 公里，從山頂到山腳高低差超過 100 公尺。滑車靠重力下坡，沿路有髮夾彎和隧道。","先換好兩次券。第一趟聽完教學再出發，熟悉煞車和轉彎，記下分岔處的路線顏色。第二趟看當天開放路線，挑一條不同的走。","매표소｜售票處　탑승장｜乘車處","https://busan.skylineluge.kr/en/luge/track-information/"],
+"outlet":["兩小時逛 Outlet，先留時間試穿","先用入口樓層圖圈出最想試的兩個品牌，第一輪確認尺碼與折扣，拍下貨號和店名。第二輪再回頭決定，最後半小時留給結帳和找上車點。","今天還要在廣安里走一晚。先確認購物袋好不好帶，再想想回程那件 15 公斤的託運行李。","다른 사이즈 있어요?｜還有其他尺寸嗎？"],
+"coffee2":["選一扇能看到橋的窗","進店先看看座位能不能同時看到海平線和兩座橋塔。廣安里面向海的一側不一定看得到太陽落海，值得等的是天空轉粉、橋燈剛亮的那幾分鐘。","若玻璃映出整排室內燈，留到 17:30 走下沙灘再拍。這一小時就坐在暖氣裡看海變色。","창가 자리 있어요?｜有靠窗的位置嗎？","https://www.visitbusan.net/index.do?lang_cd=cnb&menuCd=DOM_000000601001001000&uc_seq=377"],
+"beach2":["沿海走一小段，讓橋換個角度","從咖啡廳下到沙灘，先正對橋面，讓兩座橋塔對稱。接著朝民樂方向走一段再回望，橋面會變成斜線，岸邊招牌也能一起入鏡。","想拍倒影就找浪退後的濕沙，站在乾沙處把手機降低。今晚還要回這裡看夜景，可以先記下最喜歡的位置。","광안리해수욕장｜廣安里海水浴場","https://www.visitbusan.net/index.do?lang_cd=cnb&menuCd=DOM_000000601001001000&uc_seq=377"],
+"drone":["看無人機，先留出橋上方的天空","表演前先確認當天公告。若是 19:00 場，晚餐別排太久。若是 21:00 場，就把甜點放在表演前，結束後準備回海雲台。","在沙灘找上方沒有屋簷的位置，先用廣角把橋放在畫面下緣。圖案變大時容易超出鏡頭，先錄一段完整變化再拉近。","遇強風或取消，就照原定時間看橋景、逛街。","https://www.gwangallimdrone.co.kr/en/notice"],
+"chicken":["炸雞兩種口味，先問能不能各半","黑蒜醬油偏鹹甜，辣椒美乃滋有濃厚醬香。若店裡能做半半，兩人就能比較兩種味道，不用點兩整份。","22:00 才到，先問能否內用、最後點餐時間，若只剩外帶，請店員分開包裝兩種口味。","반반 가능해요?｜可以各半嗎？\n포장해 주세요.｜請幫我外帶。"],
+"capsule":["從舊鐵道升到海面上方","藍線公園沿著舊東海南部線改建。尾浦到松亭全線約 4.8 公里，今天先坐其中約 2 公里的高架膠囊，從尾浦慢慢移向青沙浦。","這一段約半小時。出站先回頭看海雲台高樓，進入沿海路段再把鏡頭轉向右手邊的大海。對向彩色車廂靠近時，留一點海面在背景裡。","미포｜尾浦　청사포｜青沙浦","https://www.visitbusan.net/index.do?lang_cd=cnb&menuCd=DOM_000000602002001000&uc_seq=980"],
+"lunch3":["紅白雙塔與一棵等人的松樹","青沙浦港口兩側各立著一座燈塔，一紅一白。港邊還有棵「望夫松」，相傳漁夫的妻子曾在這裡守望，等出海的丈夫回來。","午餐後若還有空，沿港邊從漁船旁往外看，找能把兩座燈塔放進同一張照片的角度。風大時直接從咖啡廳眺望就好。","등대｜燈塔　망부송｜望夫松","https://www.visitbusan.net/index.do?lang_cd=cnb&menuCd=DOM_000000601001001000&uc_seq=348"],
+"train":["同一段海岸，換到低處再看一次","膠囊看的是高處延伸出去的海岸線。海岸列車貼近地面，窗外的岩岸、步道和浪花反而更清楚。試著找找剛才搭過的高架軌道。","先看票面方向和乘車時段，抵達後還要回 L7 領行李。想拍平交道與海，請留在人行區，別停在軌道上。","해변열차｜海岸列車　정거장｜車站","https://www.visitbusan.net/index.do?lang_cd=cnb&menuCd=DOM_000000602002001000&uc_seq=980"]};
+function readNote(key,open=false){
+ if(!notes[key])return '';
+ const [title,story,tip,ko,source,place]=notes[key];
+ return '<details class="note" '+(open?'open':'')+'><summary>'+title+'</summary><p>'+story+'</p><p>'+tip+'</p><div class="phrase">'+ko.replaceAll('\n','<br>')+'</div>'+
+ (place?actions(place,[]):'')+(source?link(['延伸閱讀',source]):'')+'</details>'
+}
+const guide=document.querySelector('#guide');
+const guideDays=[...guide.querySelectorAll('button')];
+let currentDay=0;
+function readDay(i){
+ currentDay=i;
+ guideDays.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)});
+ const list=days[i].filter(([k])=>notes[k]);
+ guide.querySelector('.entries').innerHTML=panorama(i,'book'+i)+list.map(([key,time,name],idx)=>
+ '<article class="card"><div class="time">'+time+' ・ '+name+'</div>'+readNote(key,idx===0)+'<button class="jump" data-stop="'+key+'">查看這段行程 →</button></article>').join('');
+}
+guideDays.forEach((b,i)=>b.onclick=()=>{readDay(i);scrollTo(0,0)});
+guide.onclick=e=>{
+ const b=e.target.closest('[data-stop]');if(!b)return;
+ selectView(1);
+ events.querySelector('[data-key="'+b.dataset.stop+'"]').closest('article').scrollIntoView({block:'start'});
+};
+document.querySelectorAll('.quick button').forEach((b,i)=>b.innerHTML=panorama(i,'home'+i));
+document.querySelector('#passJump').onclick=()=>document.querySelector('#passBlock').scrollIntoView();
 function show(i){
+ currentDay=i;
  buttons.forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});
- events.innerHTML='<h2>Day '+(i+1)+' ｜ '+titles[i]+'</h2>'+days[i].map(([key,time,name,info,place,tag,...links])=>
- `<article class="card ${done.has(key)?'done':''}"><div class="top"><span class="time ${key==='flight'||key==='return'?'flightnum':''}">${time}</span>${tag?'<span class="tag '+(tag==='已另外訂票'?'booked':'')+'">'+tag+'</span>':''}<button class="tick" aria-label="完成 ${name}" aria-pressed="${done.has(key)}" data-key="${key}">✓</button></div><h3>${name}</h3>${info?'<p class="route">'+info+'</p>':''}${actions(place,links)}</article>`).join('');
+ events.innerHTML=panorama(i,'daily'+i)+days[i].map(([key,time,name,info,place,tag,...links])=>
+ `<article class="card ${done.has(key)?'done':''}"><div class="top"><span class="time ${key==='flight'||key==='return'?'flightnum':''}">${time}</span>${tag?'<span class="tag '+(tag==='已另外訂票'?'booked':'')+'">'+tag+'</span>':''}<button class="tick" aria-label="完成 ${name}" aria-pressed="${done.has(key)}" data-key="${key}">✓</button></div><h3>${name}</h3>${info?'<p class="route">'+info+'</p>':''}${actions(place,links)}${readNote(key)}</article>`).join('');
 }
 events.onclick=e=>{const b=e.target.closest('.tick');if(!b)return;let k=b.dataset.key;done.has(k)?done.delete(k):done.add(k);b.setAttribute('aria-pressed',done.has(k));b.closest('article').classList.toggle('done',done.has(k));try{localStorage.setItem('busan2027',JSON.stringify([...done]))}catch{}};
 buttons.forEach((b,i)=>b.onclick=()=>{show(i);scrollTo(0,0)});show(0);
 const tabs=[...document.querySelectorAll('nav button')];
-function selectView(n){tabs.forEach((b,i)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});document.querySelector('.overview').hidden=n===1;document.querySelector('#planning').hidden=n!==0;document.querySelector('.quick').hidden=n!==0;document.querySelector('#daily').hidden=n!==1;scrollTo(0,0)}
+function selectView(n){tabs.forEach((b,i)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});guide.hidden=n!==3;if(n===3)readDay(currentDay);if(n===1)show(currentDay);document.querySelector('.overview').hidden=n===1||n===3;document.querySelector('#planning').hidden=n!==0;document.querySelector('.quick').hidden=n!==0;document.querySelector('#passJump').hidden=n!==0;document.querySelector('#daily').hidden=n!==1;scrollTo(0,0)}
 tabs.forEach((b,i)=>b.onclick=()=>selectView(i));
-document.querySelectorAll('.quick button').forEach((b,i)=>b.onclick=()=>{selectView(1);show(i)});
+document.querySelectorAll('.quick button').forEach((b,i)=>b.onclick=()=>{currentDay=i;selectView(1)});
 function enter(on){cover.hidden=on;main.hidden=!on;scrollTo(0,0);(on?document.querySelector('nav .on'):document.querySelector('#start')).focus({preventScroll:true})}
 document.querySelector('#start').onclick=()=>enter(true);document.querySelector('#replay').onclick=()=>enter(false)
 
